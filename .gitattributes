@@ -1,0 +1,5 @@
+# Artifact dữ liệu: giữ nguyên từng byte (CRLF do pandas ghi trên Windows),
+# không để core.autocrlf đổi dòng — nếu không, CHECKSUMS.sha256 lệch khi checkout
+# trên Linux/macOS dù dữ liệu không đổi.
+data/processed/** -text
+data/results/** -text

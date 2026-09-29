@@ -1,14 +1,39 @@
-# Raw sEMG dataset (large files stored on Zenodo)
-dataset/sEMG_data/
-dataset/self_perceived_fatigue_index/
-dataset/self_perceived_fatigue_index.zip
-dataset/protocol.xlsx
+# dữ liệu thô: tải lại từ nguồn, không commit
+dataset/*
+!dataset/code.ipynb
+!dataset/Metadata.xlsx
+!dataset/quality_metrics_v2.csv
 
-# Office temporary files
+# dữ liệu dẫn xuất vượt 100 MB: sinh lại bằng script, kiểm bằng checksum
+data/processed/wsd_per_rep_features_v3.csv
+
+# sinh tự động, rỗng, bản sao cũ
+data/results/cache/
+data/results/_*
+models/
+ggcolab/
+ggcolab.zip
+wp2/files.zip
+
+# bản quyền nhà xuất bản
+paper/*.pdf
+
+# file tạm
 ~$*
-
-# Python & Jupyter cache
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .vscode/
+
+# để local: context làm việc giữa các phiên (không file nào trong repo trích)
+handoff/CONTEXT_HANDOFF_v*.md
+handoff/context_handoff_sEMG_project.md
+handoff/conf_plan*.md
+
+# nhị phân báo cáo/slide: để trên Drive nhóm
+*.pptx
+*.docx
+!docs/*.docx
+handoff/*.pdf
+hosodaoduc.doc
+The instruction of Bode diagram ploting.pdf
