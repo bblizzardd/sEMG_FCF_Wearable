@@ -1,0 +1,23 @@
+base,folds_FREE12,folds_FREEP12,needs_fft,L1,L2,L3,L4,reading,ci_lower,ci_upper
+FInsm5_max,13,13,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MDF_min,13,13,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SSC_max,13,13,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SSC_mean,13,13,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SSC_min,13,13,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+ZC_mean,13,13,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+FL1_mean,0,13,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MDF_mean,13,12,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+FInsm5_mean,12,12,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+FInsm5_min,12,12,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MNF_mean,13,10,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SM3_min,6,6,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SM1_min,3,3,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+ZC_max,8,2,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+RMS_max,2,2,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MNF_max,2,1,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+ZC_min,2,1,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+LFHF_min,1,1,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MAV_max,1,1,False,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MDF_max,1,1,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+SM2_min,1,1,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493
+MNF_min,1,0,True,rơi khỏi nhóm ổn định,False,True,True,KHÔNG đủ điều kiện định vị — báo từng thành phần,-0.12804480227175363,0.1764725411103493

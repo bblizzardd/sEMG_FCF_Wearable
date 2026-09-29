@@ -1,0 +1,3 @@
+bo,naive,F0,best_CO_slope,rmse,GO_co_slope_pct,best_KHONG_slope,rmse_sach,GO_sach_pct
+v1 (12 dai luong),28.87,28.8,F1_FULL_SLOPE,25.12,12.78,F1_FULL,25.49,11.48
+v2 (54 dai luong),28.87,28.03,F1_FULL_SLOPE,24.17,13.75,F1_FULL,24.26,13.46

@@ -1,0 +1,4 @@
+test,claim,delta,p_value,alpha_holm,verdict
+S2,sEMG hơn bộ đếm khi gộp ba dải bị bỏ,5.570749007760475,0.000244140625,0.016666666666666666,CONFIRMED
+S3,"sEMG thật thêm thông tin trên nền k, ở bin FCF (0.8, 1.0]",2.0100048134520323,0.080322265625,0.025,INCONCLUSIVE
+S1,sEMG vẫn hơn naive ở dải N ngoài phân bố train,-1.639491917697234,0.541748046875,0.0,INCONCLUSIVE

@@ -1,0 +1,16 @@
+Protocol,Model,Features,RMSE_mean,RMSE_std,MAE_mean,R2_mean
+S0-LOTO,LR,F0 (raw),29.48,5.62,24.72,-0.081
+S0-LOTO,LR,F1 (N1),31.41,8.19,26.71,-0.265
+S0-LOTO,RF,F0 (raw),30.08,5.48,25.17,-0.123
+S0-LOTO,RF,F1 (N1),27.17,5.06,22.73,0.083
+S0-LOTO,XGB,F0 (raw),31.41,5.69,26.08,-0.224
+S0-LOTO,XGB,F1 (N1),27.82,5.12,23.06,0.039
+[C1] ref (dataset khác),CNN,raw,20.8,,,
+[C1] ref (dataset khác),RF,raw,23.3,,,
+[C1] ref (dataset khác),XGB,raw,24.8,,,
+LOSO,LR,F0 (raw),28.26,0.7,24.2,0.041
+LOSO,LR,F1 (N1),28.22,1.18,24.12,0.043
+LOSO,RF,F0 (raw),28.8,1.19,24.45,0.003
+LOSO,RF,F1 (N1),26.92,1.03,22.67,0.129
+LOSO,XGB,F0 (raw),29.3,1.35,24.71,-0.032
+LOSO,XGB,F1 (N1),27.33,1.08,22.68,0.103

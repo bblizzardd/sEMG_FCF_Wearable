@@ -1,0 +1,2 @@
+protocol,n_reps,naive,f0,best_config,best_rmse,GO_pct,vs_naive_pct,core_size,core
+2 (k>3),10318,27.760217455672926,27.135919122276675,F1_FULL,24.39270602639663,10.10915857877856,12.130709835589306,12,LFHF_mean_N1;MDF_mean_N1;MDF_min_N1;MNF_max_N1;MNF_mean_N1;MNF_min_N1;SSC_max_N1;SSC_mean_N1;SSC_min_N1;ZC_max_N1;ZC_mean_N1;ZC_min_N1
