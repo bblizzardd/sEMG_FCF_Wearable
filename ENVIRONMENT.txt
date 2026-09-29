@@ -1,0 +1,13 @@
+Python 3.14.7
+Windows-11-10.0.26200-SP0
+
+numpy 2.5.1
+pandas 3.0.5
+scipy 1.18.0
+scikit-learn 1.9.0
+
+Ghi ngày 2026-09-29 trên máy của Trí; danh sách đầy đủ trong requirements.txt.
+Đây là môi trường HIỆN TẠI, không phải bản ghi môi trường lúc sinh từng artifact:
+các file Zenodo (tháng 8–9) có thể đã sinh bằng phiên bản thư viện khác.
+Checksum trong data/processed/CHECKSUMS.sha256 tính trên đúng các byte đã commit
+(CSV xuống dòng CRLF, do pandas ghi trên Windows).
