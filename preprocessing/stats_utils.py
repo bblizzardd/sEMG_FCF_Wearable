@@ -197,16 +197,26 @@ def holm_bonferroni(p_values, alpha=0.05):
     sorted_names = [names[i] for i in order]
     sorted_pvals = [pvals[i] for i in order]
 
+    # Holm là thủ tục STEP-DOWN: gặp test đầu tiên không vượt ngưỡng thì DỪNG,
+    # mọi test có p lớn hơn đều không được bác bỏ. Nếu kiểm từng dòng độc lập
+    # (thiếu quy tắc dừng) thì ví dụ p=[0.03, 0.04] với n=2 sẽ cho 0.03 fail
+    # (ngưỡng 0.025) nhưng 0.04 lại "significant" (ngưỡng 0.05) — vô lý.
     rows = []
+    stopped = False
+    running_max = 0.0
     for rank, (name, pval) in enumerate(zip(sorted_names, sorted_pvals)):
         adjusted_alpha = alpha / (n - rank)
-        sig = pval < adjusted_alpha
+        if not stopped and pval >= adjusted_alpha:
+            stopped = True
+        # p điều chỉnh, ép đơn điệu không giảm theo thứ hạng
+        running_max = max(running_max, min(1.0, (n - rank) * pval))
         rows.append(
             {
                 "comparison": name,
                 "p_value": pval,
                 "adjusted_alpha": adjusted_alpha,
-                "significant": sig,
+                "p_adjusted": running_max,
+                "significant": not stopped,
             }
         )
 
