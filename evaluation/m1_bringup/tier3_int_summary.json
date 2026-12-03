@@ -1,0 +1,29 @@
+{
+  "tier3_internal_short_g4": {
+    "rms_fullband_uv": 2.916,
+    "vpp_fullband_uv": 33.537,
+    "rms_20_450hz_uv": 1.786,
+    "vpp_20_450hz_uv": 14.627,
+    "n_samples": 30000,
+    "csv_path": "evaluation\\m1_bringup\\tier3_internal_short_g4.csv",
+    "meta_end": "# === RUN_END | LABEL=tier3_internal_short_g4 | SAMPLES=30000 | DUR_S=14.982 | FS_HZ=2002.310 | MISSED=0 | BAD=0 | QDROP=0 | SDROP=0 | STATUS=PASS ==="
+  },
+  "tier3_internal_short_g6": {
+    "rms_fullband_uv": 2.183,
+    "vpp_fullband_uv": 27.406,
+    "rms_20_450hz_uv": 1.467,
+    "vpp_20_450hz_uv": 13.013,
+    "n_samples": 30000,
+    "csv_path": "evaluation\\m1_bringup\\tier3_internal_short_g6.csv",
+    "meta_end": "# === RUN_END | LABEL=tier3_internal_short_g6 | SAMPLES=30000 | DUR_S=14.982 | FS_HZ=2002.309 | MISSED=0 | BAD=0 | QDROP=0 | SDROP=0 | STATUS=PASS ==="
+  },
+  "tier3_internal_short_g12": {
+    "rms_fullband_uv": 1.578,
+    "vpp_fullband_uv": 14.785,
+    "rms_20_450hz_uv": 1.219,
+    "vpp_20_450hz_uv": 9.557,
+    "n_samples": 30000,
+    "csv_path": "evaluation\\m1_bringup\\tier3_internal_short_g12.csv",
+    "meta_end": "# === RUN_END | LABEL=tier3_internal_short_g12 | SAMPLES=30000 | DUR_S=14.982 | FS_HZ=2002.306 | MISSED=0 | BAD=0 | QDROP=0 | SDROP=0 | STATUS=PASS ==="
+  }
+}

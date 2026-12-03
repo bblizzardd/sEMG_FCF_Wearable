@@ -34,9 +34,10 @@ def choose_port(ports, requested=None, remembered=None):
 
 
 class SerialBridge:
-    def __init__(self, requested=None, port_provider=None, serial_factory=None):
+    def __init__(self, requested=None, baudrate=2000000, port_provider=None, serial_factory=None):
         self.port_provider = port_provider or list_ports.comports
         self.serial_factory = serial_factory or serial.Serial
+        self.baudrate = baudrate
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.clients = set()
@@ -146,7 +147,7 @@ class SerialBridge:
                         self.stop_event.wait(0.1)
                         continue
                     try:
-                        connection = self.serial_factory(port=None, baudrate=460800, timeout=0.1, write_timeout=0.5)
+                        connection = self.serial_factory(port=None, baudrate=self.baudrate, timeout=0.1, write_timeout=0.5)
                         connection.dtr = False
                         connection.rts = False
                         connection.port = candidate["device"]
@@ -298,6 +299,7 @@ def main():
     parser = argparse.ArgumentParser(description="BMI160 live dashboard: Python reads USB Serial, browser receives HTTP/SSE")
     parser.add_argument("--port", type=int, default=8765, help="Local HTTP port")
     parser.add_argument("--serial-port", help="Force a Serial port, e.g. COM10; default: auto-detect USB-UART")
+    parser.add_argument("--baud", type=int, default=2000000, help="Serial baud rate (default: 2000000)")
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     if serial is None:
@@ -309,11 +311,11 @@ def main():
         server = ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Handler, directory=str(root)))
     except OSError as error:
         parser.exit(1, f"Cannot open local server: {error}. Try --port 8766.\n")
-    server.bridge = SerialBridge(requested=args.serial_port)
+    server.bridge = SerialBridge(requested=args.serial_port, baudrate=args.baud)
     server.token = secrets.token_urlsafe(32)
     server.bridge.start()
     url = f"http://localhost:{args.port}"
-    print(f"BMI160 dashboard: {url}\nUSB Serial: automatic, 460800 baud. Close Serial Monitor.\nCtrl+C to stop.", flush=True)
+    print(f"BMI160 dashboard: {url}\nUSB Serial: automatic, {args.baud} baud. Close Serial Monitor.\nCtrl+C to stop.", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

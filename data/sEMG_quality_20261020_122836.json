@@ -1,0 +1,22 @@
+{
+  "file": "sEMG_2000SPS_20261020_122836.csv",
+  "total_samples": 95319,
+  "duration_s": 47.66,
+  "actual_fs_hz": 2000.0,
+  "pct_good_samples": 99.7,
+  "rms_raw_lsb": 329.95,
+  "rms_filtered_lsb": 346.12,
+  "band_emg_pct": 46.0,
+  "band_50hz_pct": 3.13,
+  "band_100hz_pct": 1.56,
+  "band_dc_pct": 7.6,
+  "mean_frequency_hz": 415.3,
+  "timestamp_jitter_pct": 38.19,
+  "missing_samples_est": 7174,
+  "quality_score": 80,
+  "quality_grade": "🟢 TỐT",
+  "issues": [
+    "⚠ Jitter timestamp cao (38.2%) — SPI bị gián đoạn",
+    "⚠ ~7,174 mẫu bị bỏ sót — buffer overflow hoặc mất kết nối"
+  ]
+}
