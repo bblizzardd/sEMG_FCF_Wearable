@@ -30,9 +30,10 @@
 #define PIN_ADS_MISO  13
 #define PIN_ADS_START 8
 #define PIN_ADS_DRDY  4
+#define PIN_B3_WAKE_MARKER 16
 
 constexpr uint32_t SERIAL_BAUD = 2000000;
-constexpr const char *BUILD_TAG = "m1_bringup_v1_20261119";
+constexpr const char *BUILD_TAG = "hw1_b1_v2_20261207";
 
 SPIClass adsSpiBus(FSPI);
 
@@ -75,6 +76,7 @@ uint64_t g_lastSampleUs = 0;
 uint32_t g_lastReportMs = 0;
 const char *g_runLabel = "IDLE";
 int g_currentGain = 6;
+uint32_t g_currentOdrSps = 2000;
 
 // Gửi lệnh SPI 1 byte cho ADS1292R đúng timing datasheet (t_SCCS & t_SDECODE >= 4*t_CLK = 7.81 us @ 512 kHz)
 void sendAdsCmdSafe(uint8_t cmd) {
@@ -224,6 +226,15 @@ void stopAcquisition() {
   if (adsQueue) xQueueReset(adsQueue);
 }
 
+uint8_t odrToRegBits(uint32_t odrSps) {
+  switch (odrSps) {
+    case 500:  return 0x02; // DR[2:0] = 010 (fMOD/256)
+    case 1000: return 0x03; // DR[2:0] = 011 (fMOD/128)
+    case 2000: return 0x04; // DR[2:0] = 100 (fMOD/64)
+    default:   return 0x04; // mặc định 2000 SPS
+  }
+}
+
 uint8_t gainToRegBits(int gain) {
   switch (gain) {
     case 4:  return 0x40; // GAIN2[2:0] = 100
@@ -233,12 +244,14 @@ uint8_t gainToRegBits(int gain) {
   }
 }
 
-// Ghi cấu hình thanh ghi ADS1292R và kiểm tra đọc lại (Tầng 1)
-bool configureAndVerifyAds(int gain, uint8_t ch2Mux, bool enableTest1Hz, bool printTable) {
+// Ghi cấu hình thanh ghi ADS1292R và kiểm tra đọc lại (Tầng 1 / HW-1)
+bool configureAndVerifyAds(uint32_t odrSps, int gain, uint8_t ch2Mux, bool enableTest1Hz, bool printTable,
+                           bool enableTestDc = false) {
   stopAcquisition();
 
-  const uint8_t cfg1     = 0x04; // 2000 SPS, Continuous
-  const uint8_t cfg2     = enableTest1Hz ? 0xA3 : 0xA0; // VREF nội 2.42V, Lead-Off TẮT
+  const uint8_t cfg1     = odrToRegBits(odrSps); // 500=0x02, 1000=0x03, 2000=0x04
+  const uint8_t cfg2     = 0xA0 | (enableTestDc || enableTest1Hz ? 0x02 : 0x00) |
+                          (enableTest1Hz ? 0x01 : 0x00); // VREF nội 2.42V, Lead-Off TẮT
   const uint8_t loff     = 0x10; // Default, Lead-Off TẮT
   const uint8_t ch1set   = 0x81; // CH1 Power-down + input shorted
   const uint8_t ch2set   = (uint8_t)(gainToRegBits(gain) | (ch2Mux & 0x0F));
@@ -342,8 +355,9 @@ bool configureAndVerifyAds(int gain, uint8_t ch2Mux, bool enableTest1Hz, bool pr
   bool allMatch = (devId == 0x73);
   if (printTable) {
     Serial.println("# === TIER1_BEGIN ===");
-    Serial.printf("# BUILD=%s | CPU_MHZ=%lu | RADIO=OFF | ODR=2000SPS | GAIN=%d | MUX=0x%02X | TEST1HZ=%d\n",
-                  BUILD_TAG, (unsigned long)getCpuFrequencyMhz(), gain, ch2Mux, enableTest1Hz ? 1 : 0);
+    Serial.printf("# BUILD=%s | CPU_MHZ=%lu | RADIO=OFF | ODR=%luSPS | GAIN=%d | MUX=0x%02X | TEST1HZ=%d\n",
+                  BUILD_TAG, (unsigned long)getCpuFrequencyMhz(), (unsigned long)odrSps,
+                  gain, ch2Mux, enableTest1Hz ? 1 : 0);
     Serial.printf("# DEVICE_ID=0x%02X | EXPECTED=0x73 | STATUS=%s\n",
                   devId, (devId == 0x73) ? "PASS" : "FAIL");
     Serial.println("# REG_ADDR | REG_NAME | WRITTEN | READBACK | MATCH");
@@ -370,13 +384,12 @@ bool configureAndVerifyAds(int gain, uint8_t ch2Mux, bool enableTest1Hz, bool pr
 
   if (adsBusMutex) xSemaphoreGive(adsBusMutex);
   g_currentGain = gain;
+  g_currentOdrSps = odrSps;
   return allMatch;
 }
 
-void startAcquisitionRun(RunMode mode, const char *label, int gain, uint8_t ch2Mux,
-                         bool enableTest1Hz, uint32_t targetSamples) {
-  bool regOk = configureAndVerifyAds(gain, ch2Mux, enableTest1Hz, false);
-
+void startConfiguredRun(RunMode mode, const char *label, uint32_t odrSps, int gain, uint8_t ch2Mux,
+                        bool enableTest1Hz, uint32_t targetSamples, bool regOk) {
   portENTER_CRITICAL(&adsDrdyMux);
   adsDrdyCount = 0;
   adsDrdyUs = 0;
@@ -397,8 +410,8 @@ void startAcquisitionRun(RunMode mode, const char *label, int gain, uint8_t ch2M
   g_lastSampleUs = 0;
   g_lastReportMs = millis();
 
-  Serial.printf("# === RUN_BEGIN | LABEL=%s | GAIN=%d | MUX=0x%02X | TEST1HZ=%d | TARGET=%lu | REG_OK=%d ===\n",
-                label, gain, ch2Mux, enableTest1Hz ? 1 : 0, (unsigned long)targetSamples, regOk ? 1 : 0);
+  Serial.printf("# === RUN_BEGIN | LABEL=%s | ODR=%lu | GAIN=%d | MUX=0x%02X | TEST1HZ=%d | TARGET=%lu | REG_OK=%d ===\n",
+                label, (unsigned long)odrSps, gain, ch2Mux, enableTest1Hz ? 1 : 0, (unsigned long)targetSamples, regOk ? 1 : 0);
 
   if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   sendAdsCmdSafe(CMD_RDATAC);
@@ -410,7 +423,14 @@ void startAcquisitionRun(RunMode mode, const char *label, int gain, uint8_t ch2M
   digitalWrite(PIN_ADS_START, HIGH);
 }
 
+void startAcquisitionRun(RunMode mode, const char *label, uint32_t odrSps, int gain, uint8_t ch2Mux,
+                         bool enableTest1Hz, uint32_t targetSamples) {
+  bool regOk = configureAndVerifyAds(odrSps, gain, ch2Mux, enableTest1Hz, false);
+  startConfiguredRun(mode, label, odrSps, gain, ch2Mux, enableTest1Hz, targetSamples, regOk);
+}
+
 void finishAcquisitionRun() {
+  digitalWrite(PIN_B3_WAKE_MARKER, LOW);
   uint64_t endUs = g_lastSampleUs > g_firstSampleUs ? g_lastSampleUs : esp_timer_get_time();
   double durSec = (g_receivedSamples > 1 && g_lastSampleUs > g_firstSampleUs)
                       ? (double)(g_lastSampleUs - g_firstSampleUs) / 1e6
@@ -447,14 +467,14 @@ void enterM2PowerDown() {
   Serial.println("# [M2_STATE=0] HARDWARE_POWER_DOWN (RST/PWDN=LOW) -> Do san dong tinh board (LED+LDO+TXB0108)");
 }
 
-void enterM2Standby() {
+void enterM2Standby(uint32_t odrSps = 2000) {
   stopAcquisition();
   // Đánh thức từ power-down nếu trước đó đang ở trạng thái w
   if (digitalRead(PIN_ADS_PWDN) == LOW) {
     ads1292r::ads1292Reset(PIN_ADS_PWDN);
     delay(200);
   }
-  bool ok = configureAndVerifyAds(6, 0x00, false, false);
+  bool ok = configureAndVerifyAds(odrSps, 6, 0x00, false, false);
   if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   // Tắt RLD trong Standby để đúng trạng thái standby sạch
   regWriteSafe(ADS1292_REG_RLDSENS, 0x00);
@@ -464,10 +484,11 @@ void enterM2Standby() {
   delay(2);
   sendAdsCmdSafe(CMD_STANDBY); // Đưa ADS1292R vào chế độ Standby (0x04)
   if (adsBusMutex) xSemaphoreGive(adsBusMutex);
-  Serial.printf("# [M2_STATE=1] STANDBY (CMD_STANDBY=0x04, RLD=OFF, START=LOW, REG_OK=%d)\n", ok ? 1 : 0);
+  Serial.printf("# [M2_STATE=1] STANDBY (CMD_STANDBY=0x04, ODR=%luSPS, RLD=OFF, START=LOW, REG_OK=%d)\n",
+                (unsigned long)odrSps, ok ? 1 : 0);
 }
 
-void enterM2Converting(bool enableRld, bool readSpiOnDrdy) {
+void enterM2Converting(bool enableRld, bool readSpiOnDrdy, uint32_t odrSps = 2000) {
   stopAcquisition();
   if (digitalRead(PIN_ADS_PWDN) == LOW) {
     ads1292r::ads1292Reset(PIN_ADS_PWDN);
@@ -478,7 +499,7 @@ void enterM2Converting(bool enableRld, bool readSpiOnDrdy) {
   delay(20);
   if (adsBusMutex) xSemaphoreGive(adsBusMutex);
 
-  bool ok = configureAndVerifyAds(6, 0x00, false, false);
+  bool ok = configureAndVerifyAds(odrSps, 6, 0x00, false, false);
   if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   // Bật hoặc tắt RLD theo yêu cầu M2
   uint8_t rldVal = enableRld ? 0x2C : 0x00;
@@ -490,15 +511,141 @@ void enterM2Converting(bool enableRld, bool readSpiOnDrdy) {
   delay(10);
   if (adsBusMutex) xSemaphoreGive(adsBusMutex);
 
-  g_acqActive = readSpiOnDrdy; // false: chỉ đo dòng chuyển đổi ADC; true: kèm đọc SPI 2000 SPS thực tế
+  g_acqActive = readSpiOnDrdy; // false: chỉ đo dòng chuyển đổi ADC; true: kèm đọc SPI thực tế
   digitalWrite(PIN_ADS_START, HIGH);
 
-  Serial.printf("# [M2_STATE=%s] CONVERTING_2000SPS | GAIN=6 | LOFF=OFF | RLD=%s (0x%02X) | SPI_READ=%s | REG_OK=%d\n",
+  Serial.printf("# [M2_STATE=%s] CONVERTING_%luSPS | GAIN=6 | LOFF=OFF | RLD=%s (0x%02X) | SPI_READ=%s | REG_OK=%d\n",
                 enableRld ? (readSpiOnDrdy ? "3B" : "3A") : "2",
+                (unsigned long)odrSps,
                 enableRld ? "ON" : "OFF",
                 rldRb,
                 readSpiOnDrdy ? "ON" : "OFF",
                 ok ? 1 : 0);
+}
+
+static char g_b1DynLabel[64] = {0};
+
+void runB3Wake(uint32_t odrSps, bool powerDown) {
+  constexpr uint32_t restMs = 1000;
+  constexpr uint32_t wakeWaitMs = 10;
+  digitalWrite(PIN_B3_WAKE_MARKER, LOW);
+  if (digitalRead(PIN_ADS_PWDN) == LOW) {
+    ads1292r::ads1292Reset(PIN_ADS_PWDN);
+  }
+  if (!configureAndVerifyAds(odrSps, 6, 0x05, false, false, true)) {
+    Serial.println("# [ERR] B3 initial register verification failed");
+    return;
+  }
+
+  if (powerDown) {
+    digitalWrite(PIN_ADS_PWDN, LOW);
+  } else {
+    regWriteSafe(ADS1292_REG_RLDSENS, 0x00);
+    sendAdsCmdSafe(CMD_STANDBY);
+  }
+  Serial.printf("# B3_REST | ODR=%lu | MODE=%s\n", (unsigned long)odrSps,
+                powerDown ? "power_down" : "standby");
+  delay(restMs);
+
+  uint64_t wakeUs = esp_timer_get_time();
+  digitalWrite(PIN_B3_WAKE_MARKER, HIGH);
+  bool regOk;
+  if (powerDown) {
+    digitalWrite(PIN_ADS_PWDN, HIGH);
+    delay(wakeWaitMs);
+    regOk = configureAndVerifyAds(odrSps, 6, 0x05, false, false, true);
+  } else {
+    sendAdsCmdSafe(CMD_WAKEUP);
+    delay(wakeWaitMs);
+    regWriteSafe(ADS1292_REG_RLDSENS, 0x2C);
+    regOk = regReadSafe(ADS1292_REG_RLDSENS) == 0x2C &&
+            regReadSafe(ADS1292_REG_CONFIG1) == odrToRegBits(odrSps) &&
+            regReadSafe(ADS1292_REG_CONFIG2) == 0xA2;
+  }
+  if (!regOk) {
+    digitalWrite(PIN_B3_WAKE_MARKER, LOW);
+    Serial.println("# [ERR] B3 wake register verification failed");
+    return;
+  }
+  Serial.printf("# B3_WAKE_US=%llu\n", (unsigned long long)wakeUs);
+  startConfiguredRun(RunMode::STREAM_SAMPLES, "b3_wake_dc", odrSps, 6, 0x05, false, odrSps, true);
+}
+
+void handleLineCommand(const String &cmdLine) {
+  char tag[16] = {0};
+  uint32_t odr = 2000;
+  int gain = 6;
+  char muxStr[16] = {0};
+  uint32_t durSec = 61;
+
+  int matched = sscanf(cmdLine.c_str(), "%15s %lu %d %15s %lu", tag, &odr, &gain, muxStr, &durSec);
+  if (matched >= 1 && strcmp(tag, "B1") == 0 && matched == 5) {
+    if (odr != 500 && odr != 1000 && odr != 2000) {
+      Serial.printf("# [ERR] ODR khong hop le (%lu). Chi ho tro 500, 1000, 2000\n", (unsigned long)odr);
+      return;
+    }
+    if (gain != 4 && gain != 6 && gain != 12) {
+      Serial.printf("# [ERR] Gain khong hop le (%d). Chi ho tro 4, 6, 12\n", gain);
+      return;
+    }
+    uint8_t mux = 0x01;
+    bool test1Hz = false;
+    if (strcmp(muxStr, "int") == 0) {
+      mux = 0x01;
+    } else if (strcmp(muxStr, "ext") == 0) {
+      mux = 0x00;
+    } else if (strcmp(muxStr, "test") == 0) {
+      mux = 0x05;
+      test1Hz = true;
+    } else {
+      Serial.printf("# [ERR] MUX khong hop le (%s). Dung int/ext/test\n", muxStr);
+      return;
+    }
+    if (durSec < 1 || durSec > 600) durSec = 61;
+    snprintf(g_b1DynLabel, sizeof(g_b1DynLabel), "b1_%s_%lusps_g%d", muxStr, (unsigned long)odr, gain);
+    uint32_t target = odr * durSec;
+    startAcquisitionRun(RunMode::STREAM_SAMPLES, g_b1DynLabel, odr, gain, mux, test1Hz, target);
+    return;
+  }
+
+  char stateStr[16] = {0};
+  if (sscanf(cmdLine.c_str(), "%15s %lu %15s", tag, &odr, stateStr) == 3 && strcmp(tag, "B3") == 0) {
+    if ((odr != 500 && odr != 1000 && odr != 2000) ||
+        (strcmp(stateStr, "standby") != 0 && strcmp(stateStr, "power_down") != 0)) {
+      Serial.println("# [ERR] Use @B3 <500|1000|2000> <standby|power_down>");
+      return;
+    }
+    runB3Wake(odr, strcmp(stateStr, "power_down") == 0);
+    return;
+  }
+  if (sscanf(cmdLine.c_str(), "%15s %lu %15s", tag, &odr, stateStr) == 3 && strcmp(tag, "B2") == 0) {
+    if (odr != 500 && odr != 1000 && odr != 2000) {
+      Serial.printf("# [ERR] ODR khong hop le (%lu)\n", (unsigned long)odr);
+      return;
+    }
+    if (strcmp(stateStr, "w") == 0 || strcmp(stateStr, "pd") == 0) {
+      enterM2PowerDown();
+    } else if (strcmp(stateStr, "x") == 0 || strcmp(stateStr, "stby") == 0) {
+      enterM2Standby(odr);
+    } else if (strcmp(stateStr, "y") == 0 || strcmp(stateStr, "2") == 0) {
+      enterM2Converting(false, false, odr);
+    } else if (strcmp(stateStr, "z") == 0 || strcmp(stateStr, "3a") == 0) {
+      enterM2Converting(true, false, odr);
+    } else if (strcmp(stateStr, "v") == 0 || strcmp(stateStr, "3b") == 0) {
+      enterM2Converting(true, true, odr);
+    } else {
+      Serial.printf("# [ERR] Trang thai B2 khong hop le (%s)\n", stateStr);
+    }
+    return;
+  }
+
+  if (sscanf(cmdLine.c_str(), "%15s %lu %d %15s", tag, &odr, &gain, muxStr) == 4 && strcmp(tag, "ID") == 0) {
+    uint8_t mux = (strcmp(muxStr, "int") == 0) ? 0x01 : 0x00;
+    configureAndVerifyAds(odr, gain, mux, false, true);
+    return;
+  }
+
+  Serial.printf("# [ERR] Lenh mo rong khong hop le: @%s\n", cmdLine.c_str());
 }
 
 void printMenu() {
@@ -517,6 +664,11 @@ void printMenu() {
   Serial.println("#   [y]  M2-2: Dang chuyen doi 2000 SPS, TAT RLD (SPI idle)");
   Serial.println("#   [z]  M2-3A: Dang chuyen doi 2000 SPS, BAT RLD (SPI idle)");
   Serial.println("#   [v]  M2-3B: Dang chuyen doi 2000 SPS, BAT RLD + DOC SPI lien tuc");
+  Serial.println("#   --- HW-1 MO RONG (B-1 & B-2 DA TOC DO 500/1000/2000 SPS) ---");
+  Serial.println("#   @B1 <sps> <gain> <int|ext|test> <sec>  (VD: @B1 1000 6 int 61)");
+  Serial.println("#   @B2 <sps> <w|x|y|z|v>                  (VD: @B2 500 v)");
+  Serial.println("#   @B3 <sps> <standby|power_down>         (GPIO16: wake marker)");
+  Serial.println("#   @ID <sps> <gain> <int|ext>             (Kiem tra thanh ghi o ODR/Gain)");
   Serial.println("#   [s]  Dung phep do hien tai | [h] In lai menu");
   Serial.println("# ======================================================================");
 }
@@ -536,6 +688,8 @@ void setup() {
   pinMode(PIN_ADS_DRDY, INPUT); // Không dùng INPUT_PULLUP vì board v4 dùng TXB0108 level shifter
   pinMode(PIN_ADS_START, OUTPUT);
   digitalWrite(PIN_ADS_START, LOW);
+  pinMode(PIN_B3_WAKE_MARKER, OUTPUT);
+  digitalWrite(PIN_B3_WAKE_MARKER, LOW);
 
   adsSpiBus.begin(PIN_ADS_SCK, PIN_ADS_MISO, PIN_ADS_MOSI, -1);
   ads1292r::ads1292Init(adsSpiBus, PIN_ADS_CS, PIN_ADS_PWDN, PIN_ADS_START);
@@ -547,7 +701,7 @@ void setup() {
 
   printMenu();
   // Tự động chạy kiểm tra Tầng 1 ngay khi khởi động
-  configureAndVerifyAds(6, 0x00, false, true);
+  configureAndVerifyAds(2000, 6, 0x00, false, true);
 }
 
 void loop() {
@@ -555,39 +709,44 @@ void loop() {
     char cmd = (char)Serial.read();
     if (cmd == '\n' || cmd == '\r' || cmd == ' ') {
       // bỏ qua ký tự trắng
+    } else if (cmd == '@') {
+      String line = Serial.readStringUntil('\n');
+      line.trim();
+      handleLineCommand(line);
     } else if (cmd == 'h' || cmd == 'H' || cmd == '?') {
       printMenu();
     } else if (cmd == 's' || cmd == 'S') {
       stopAcquisition();
+      digitalWrite(PIN_B3_WAKE_MARKER, LOW);
       Serial.println("# STOPPED");
     } else if (cmd == '1') {
-      configureAndVerifyAds(6, 0x00, false, true);
+      configureAndVerifyAds(2000, 6, 0x00, false, true);
     } else if (cmd == '2') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier2_test_signal_g6", 6, 0x05, true, 20000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier2_test_signal_g6", 2000, 6, 0x05, true, 20000);
     } else if (cmd == 'a' || cmd == 'A') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g4", 4, 0x01, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g4", 2000, 4, 0x01, false, 30000);
     } else if (cmd == 'b' || cmd == 'B') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g6", 6, 0x01, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g6", 2000, 6, 0x01, false, 30000);
     } else if (cmd == 'c' || cmd == 'C') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g12", 12, 0x01, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_internal_short_g12", 2000, 12, 0x01, false, 30000);
     } else if (cmd == 'd' || cmd == 'D') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g4", 4, 0x00, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g4", 2000, 4, 0x00, false, 30000);
     } else if (cmd == 'e' || cmd == 'E') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g6", 6, 0x00, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g6", 2000, 6, 0x00, false, 30000);
     } else if (cmd == 'f' || cmd == 'F') {
-      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g12", 12, 0x00, false, 30000);
+      startAcquisitionRun(RunMode::STREAM_SAMPLES, "tier3_external_short_g12", 2000, 12, 0x00, false, 30000);
     } else if (cmd == '4') {
-      startAcquisitionRun(RunMode::DROP_TEST_5MIN, "tier4_drop_test_5min_g6", 6, 0x00, false, 600000);
+      startAcquisitionRun(RunMode::DROP_TEST_5MIN, "tier4_drop_test_5min_g6", 2000, 6, 0x00, false, 600000);
     } else if (cmd == 'w' || cmd == 'W') {
       enterM2PowerDown();
     } else if (cmd == 'x' || cmd == 'X') {
-      enterM2Standby();
+      enterM2Standby(2000);
     } else if (cmd == 'y' || cmd == 'Y') {
-      enterM2Converting(false, false);
+      enterM2Converting(false, false, 2000);
     } else if (cmd == 'z' || cmd == 'Z') {
-      enterM2Converting(true, false);
+      enterM2Converting(true, false, 2000);
     } else if (cmd == 'v' || cmd == 'V') {
-      enterM2Converting(true, true);
+      enterM2Converting(true, true, 2000);
     }
   }
 

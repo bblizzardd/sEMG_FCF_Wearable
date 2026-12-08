@@ -5,9 +5,11 @@
 .vscode/ipch
 __pycache__/
 *.pyc
-data/*.csv
+/data/
+/evaluation/hw1_b1/runs/
 HuongDan.md
 *HuongDan*.md
 KeHoach_HoiNghi_HW1.pdf
 hardware_plan.pdf
+in4/
 
