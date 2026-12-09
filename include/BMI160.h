@@ -17,7 +17,9 @@ class BMI160 {
 
   BMI160(SPIClass &spi, uint8_t csPin) : spi_(spi), csPin_(csPin) {}
   bool begin(); // Select SPI before/after reset; require CHIP_ID = 0xD1.
+  bool beginGyroFifo100Hz(); // Gyro-only 100 Hz (+/-500 dps) with hardware FIFO enabled.
   Result read(Sample &sample); // Leaves sample unchanged unless fully successful.
+  int readFifoGyro(int16_t (*outSamples)[3], size_t maxSamples, uint16_t *outBytesRead = nullptr);
   const char *error() const { return error_; }
   static float accelG(int16_t raw) { return raw / 8192.0f; }
   static float gyroDps(int16_t raw) { return raw / 65.6f; }
@@ -33,4 +35,5 @@ class BMI160 {
   const uint8_t csPin_;
   bool ready_ = false;
   const char *error_ = "not initialized";
+  char errorBuf_[80] = {};
 };

@@ -1,0 +1,7 @@
+fdr_sps,rest_mode,t_wake_ms
+500,standby,10.255
+500,power-down,59.171
+1000,standby,5.258
+1000,power-down,62.166
+2000,standby,2.760
+2000,power-down,70.159

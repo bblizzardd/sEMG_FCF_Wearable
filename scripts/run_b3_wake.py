@@ -16,7 +16,7 @@ import serial
 PPK_RATE_HZ = 100_000
 SOURCE_MV = 3300
 SAMPLE_RATES = (500, 1000, 2000)
-REST_MODES = ('standby', 'power_down')
+REST_MODES = ('standby', 'power-down')
 DC_TEST_COUNTS = 6 * (2**23 - 1) / 2400
 
 
@@ -55,6 +55,9 @@ def integrate_wake_charge(current_ma, marker, wake_us, rate_hz=PPK_RATE_HZ, *, b
 
 
 def read_calibration(meter):
+    meter.write(b'\x07')
+    meter.flush()
+    time.sleep(0.15)
     meter.reset_input_buffer()
     meter.write(b'\x19')
     data = bytearray()
@@ -63,7 +66,7 @@ def read_calibration(meter):
         data.extend(meter.read(meter.in_waiting or 1))
     if b'END' not in data:
         raise ValueError('PPK2 calibration metadata incomplete')
-    raw = data.split(b'END', 1)[0].decode('ascii')
+    raw = data.split(b'END', 1)[0].decode('ascii', errors='ignore')
     fields = {name.lower(): value.strip() for name, value in re.findall(r'(?m)^([^:\r\n]+):\s*([^\r\n]+)', raw)}
     calibration = {key: np.array([float(fields[f'{key}{i}']) for i in range(5)])
                    for key in ('r', 'gs', 'gi', 'o', 's', 'i', 'ug')}
@@ -94,13 +97,13 @@ def capture_ppk(meter, ready):
     return words
 
 
-def decode_current(words, calibration):
+def decode_current(words, calibration, source_mv=SOURCE_MV):
     ranges = (words >> 14) & 7
     if np.any(ranges >= 5):
         raise ValueError('Invalid PPK2 current range')
     c = {key: values[ranges] for key, values in calibration.items()}
     adc = ((words & 16383) * 4 - c['o']) * (1.8 / 163840 / c['r'])
-    return 1000 * c['ug'] * (adc * (c['gs'] * adc + c['gi']) + c['s'] * (SOURCE_MV / 1000) + c['i'])
+    return 1000 * c['ug'] * (adc * (c['gs'] * adc + c['gi']) + c['s'] * (source_mv / 1000) + c['i'])
 
 
 def capture_ads(esp, fdr, rest_mode):
@@ -244,7 +247,7 @@ def main():
             writer = csv.writer(file)
             writer.writerow(['fdr_sps', 'rest_mode', 't_wake_ms'])
             for (rate, mode), values in results.items():
-                writer.writerow([rate, mode, f'{np.mean(list(values.values())):.3f}'])
+                writer.writerow([rate, mode, f'{np.median(list(values.values())):.3f}'])
     print(run, flush=True)
     if pilot_errors:
         parser.exit(1, '\n'.join(pilot_errors) + '\n')

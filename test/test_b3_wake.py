@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from scripts.run_b3_wake import integrate_wake_charge, settled_sample_time
+from scripts.run_b3_wake import REST_MODES, integrate_wake_charge, settled_sample_time
 
 
 class WakeAnalysisTests(unittest.TestCase):
@@ -32,6 +32,9 @@ class WakeAnalysisTests(unittest.TestCase):
         total, excess, _ = integrate_wake_charge(current, marker, 1500, 1000, baseline_ms=2)
         self.assertAlmostEqual(total, 10)
         self.assertAlmostEqual(excess, 4)
+
+    def test_rest_modes_match_decision_notes(self):
+        self.assertEqual(REST_MODES, ('standby', 'power-down'))
 
     def test_rejects_missing_marker(self):
         with self.assertRaisesRegex(ValueError, 'marker'):

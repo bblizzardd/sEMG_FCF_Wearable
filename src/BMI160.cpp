@@ -10,7 +10,14 @@ constexpr uint8_t PMU_STATUS = 0x03;
 constexpr uint8_t GYRO_DATA = 0x0C;
 constexpr uint8_t REG_STATUS = 0x1B;
 constexpr uint8_t TEMPERATURE = 0x20;
+constexpr uint8_t FIFO_LENGTH_0 = 0x22;
+constexpr uint8_t FIFO_DATA = 0x24;
 constexpr uint8_t ACC_CONF = 0x40;
+constexpr uint8_t GYR_CONF = 0x42;
+constexpr uint8_t GYR_RANGE = 0x43;
+constexpr uint8_t FIFO_DOWNS = 0x45;
+constexpr uint8_t FIFO_CONFIG_0 = 0x46;
+constexpr uint8_t FIFO_CONFIG_1 = 0x47;
 constexpr uint8_t COMMAND = 0x7E;
 constexpr uint8_t CONFIG[] = {0x28, 0x05, 0x28, 0x02};
 
@@ -29,7 +36,7 @@ void BMI160::readRegisters(uint8_t reg, uint8_t *data, size_t count) {
   delayMicroseconds(1);
   digitalWrite(csPin_, HIGH);
   spi_.endTransaction();
-  delayMicroseconds(1);
+  delayMicroseconds(5);
 }
 
 void BMI160::writeRegister(uint8_t reg, uint8_t value) {
@@ -147,4 +154,100 @@ BMI160::Result BMI160::read(Sample &sample) {
 
 float BMI160::temperatureC(int16_t raw) {
   return raw == INT16_MIN ? NAN : 23.0f + raw / 512.0f;
+}
+
+bool BMI160::beginGyroFifo100Hz() {
+  ready_ = false;
+  uint8_t id = 0;
+  digitalWrite(csPin_, HIGH);
+  pinMode(csPin_, OUTPUT);
+  delay(10);
+  selectSpi();
+  readRegisters(CHIP_ID, &id, 1);
+  if (id != 0xD1) return fail("BMI160 CHIP_ID 0xD1 not found on SPI");
+  writeRegister(COMMAND, 0xB6); // Soft reset.
+  delay(10);
+  selectSpi();
+  readRegisters(CHIP_ID, &id, 1);
+  if (id != 0xD1) return fail("CHIP_ID invalid after reset");
+
+  writeRegister(COMMAND, 0x10); // Accel suspend.
+  delay(5);
+  writeRegister(COMMAND, 0x15); // Gyro normal.
+  delay(85);
+
+  writeRegister(GYR_CONF, 0x28);       // 100 Hz, normal bandwidth.
+  writeRegister(GYR_RANGE, 0x02);      // +/-500 dps.
+  writeRegister(FIFO_DOWNS, 0x88);     // Filtered gyro data at 100 Hz (1x).
+  writeRegister(FIFO_CONFIG_0, 0x4B);  // Watermark 300 bytes (75 * 4).
+  writeRegister(FIFO_CONFIG_1, 0x80);  // Gyro FIFO enabled, headerless mode (6 B/sample).
+  writeRegister(COMMAND, 0xB0);        // Flush FIFO.
+  delay(2);
+
+  uint8_t gyrConf = 0, gyrRange = 0, fifoDowns = 0, fifoCfg1 = 0, pmu = 0, errors = 0;
+  readRegisters(GYR_CONF, &gyrConf, 1);
+  readRegisters(GYR_RANGE, &gyrRange, 1);
+  readRegisters(FIFO_DOWNS, &fifoDowns, 1);
+  readRegisters(FIFO_CONFIG_1, &fifoCfg1, 1);
+  readRegisters(PMU_STATUS, &pmu, 1);
+  readRegisters(ERR_REG, &errors, 1);
+
+  if (gyrConf != 0x28 || gyrRange != 0x02 || fifoDowns != 0x88 || fifoCfg1 != 0x80) {
+    return fail("gyro FIFO config readback mismatch");
+  }
+  if ((pmu & 0x3C) != 0x04) {
+    return fail("expected accel suspend + gyro normal mode");
+  }
+  if (errors != 0) {
+    return fail("sensor ERR_REG is nonzero");
+  }
+
+  ready_ = true;
+  error_ = "none";
+  return true;
+}
+
+int BMI160::readFifoGyro(int16_t (*outSamples)[3], size_t maxSamples, uint16_t *outBytesRead) {
+  if (outBytesRead) *outBytesRead = 0;
+  if (!ready_) {
+    error_ = "not initialized";
+    return -1;
+  }
+
+  uint8_t lenBytes[2] = {0, 0};
+  readRegisters(FIFO_LENGTH_0, lenBytes, sizeof(lenBytes));
+  uint16_t fifoBytes = uint16_t(lenBytes[0]) | (uint16_t(lenBytes[1] & 0x07) << 8);
+  uint16_t toRead = (fifoBytes / 6) * 6;
+  if (toRead > 1020) toRead = 1020; // Clamp to valid 6-byte aligned 1024-byte capacity.
+  if (outBytesRead) *outBytesRead = toRead;
+
+  size_t decoded = 0;
+  uint16_t remaining = toRead;
+  uint8_t chunk[360]; // Multiple of 6 bytes (covers 0.5 s @ 100 Hz in one burst).
+  while (remaining > 0) {
+    uint16_t n = remaining > sizeof(chunk) ? sizeof(chunk) : remaining;
+    readRegisters(FIFO_DATA, chunk, n);
+    for (uint16_t offset = 0; offset + 5 < n; offset += 6) {
+      if (outSamples && decoded < maxSamples) {
+        outSamples[decoded][0] = signedLE(chunk + offset);
+        outSamples[decoded][1] = signedLE(chunk + offset + 2);
+        outSamples[decoded][2] = signedLE(chunk + offset + 4);
+      }
+      ++decoded;
+    }
+    remaining -= n;
+  }
+
+  uint8_t state[4] = {0};
+  readRegisters(CHIP_ID, state, sizeof(state));
+  if (state[0] != 0xD1 || state[2] != 0 || (state[3] & 0x3C) != 0x04) {
+    snprintf(errorBuf_, sizeof(errorBuf_),
+             "FIFO health fail id=0x%02X err=0x%02X pmu=0x%02X",
+             state[0], state[2], state[3]);
+    error_ = errorBuf_;
+    return -1;
+  }
+
+  error_ = "none";
+  return int(decoded);
 }

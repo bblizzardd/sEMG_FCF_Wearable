@@ -154,16 +154,16 @@ def compute_b1_metrics(uv, fdr_sps, trim_start_sec=1.0, target_steady_sec=60.0):
 
     # Dải lọc nhân quả đúng §3 bước 7 của DECISION_NOTES: 20 Hz đến min(450, 0.95 * f_DR / 2)
     f_high = min(450.0, 0.95 * (fdr_sps / 2.0))
-    if HAS_SCIPY and len(seg_ac) > 32:
-        sos = butter(4, [20.0, f_high], btype="bandpass", fs=float(fdr_sps), output="sos")
-        filt = sosfilt(sos, seg_ac)
-        tiir_n = int(np.ceil((TIIR_MS[fdr_sps] / 1000.0) * fdr_sps))
-        filt_steady = filt[tiir_n:] if len(filt) > tiir_n + fdr_sps else filt
-        rms_bp = float(np.sqrt(np.mean(filt_steady ** 2)))
-        vpp_bp = float(np.max(filt_steady) - np.min(filt_steady))
-    else:
-        rms_bp = sigma_full
-        vpp_bp = vpp_full
+    if not HAS_SCIPY:
+        raise RuntimeError("Thiếu scipy, không tính được nhiễu trong dải lọc 20–450 Hz")
+    if len(seg_ac) <= 32:
+        raise ValueError(f"Không đủ mẫu ổn định ({len(seg_ac)}) để lọc thông dải B-1")
+    sos = butter(4, [20.0, f_high], btype="bandpass", fs=float(fdr_sps), output="sos")
+    filt = sosfilt(sos, seg_ac)
+    tiir_n = int(np.ceil((TIIR_MS[fdr_sps] / 1000.0) * fdr_sps))
+    filt_steady = filt[tiir_n:] if len(filt) > tiir_n + fdr_sps else filt
+    rms_bp = float(np.sqrt(np.mean(filt_steady ** 2)))
+    vpp_bp = float(np.max(filt_steady) - np.min(filt_steady))
 
     return {
         "n_steady": int(len(seg_ac)),
@@ -251,6 +251,8 @@ def capture_one_run(ser, mode_str, fdr_sps, gain, rep_idx, duration_sec=61):
     kv_end = parse_kv(meta_end)
     if kv_begin.get("REG_OK") != "1":
         raise RuntimeError(f"REG_OK != 1 ở {expected_label} rep {rep_idx}: {meta_begin}")
+    if kv_end.get("STATUS") != "PASS":
+        raise RuntimeError(f"STATUS != PASS ở {expected_label} rep {rep_idx}: {meta_end}")
 
     os.makedirs(RAW_DIR, exist_ok=True)
     raw_csv = os.path.join(RAW_DIR, f"b1_{mode_str}_{fdr_sps}sps_g{gain}_rep{rep_idx}.csv")
@@ -309,6 +311,8 @@ def analyze_and_export(export_source, meta_info, force=False):
         mode_str, fdr_s, gain_s, rep_s = m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4))
         raw_path = os.path.join(RAW_DIR, fn)
         uv, kv_b, kv_e = load_raw_run_file(raw_path)
+        if kv_e.get("STATUS") != "PASS":
+            raise RuntimeError(f"File đo thô không đạt STATUS=PASS ({raw_path}): {kv_e}")
         met = compute_b1_metrics(uv, fdr_s, trim_start_sec=1.0, target_steady_sec=60.0)
         ds_uv = DATASHEET_SIGMA_UV.get((fdr_s, gain_s), np.nan)
         ratio = (met["sigma_fullband_uv"] / ds_uv) if ds_uv and not np.isnan(ds_uv) else np.nan

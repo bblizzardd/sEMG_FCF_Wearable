@@ -77,6 +77,8 @@ uint32_t g_lastReportMs = 0;
 const char *g_runLabel = "IDLE";
 int g_currentGain = 6;
 uint32_t g_currentOdrSps = 2000;
+bool g_b3VerifyRegs = false;
+uint8_t g_b3ExpectedCfg1 = 0x04;
 
 // Gửi lệnh SPI 1 byte cho ADS1292R đúng timing datasheet (t_SCCS & t_SDECODE >= 4*t_CLK = 7.81 us @ 512 kHz)
 void sendAdsCmdSafe(uint8_t cmd) {
@@ -217,6 +219,7 @@ void adsReaderTask(void *) {
 void stopAcquisition() {
   g_acqActive = false;
   g_mode = RunMode::IDLE;
+  g_b3VerifyRegs = false;
   if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   digitalWrite(PIN_ADS_START, LOW);
   delay(5);
@@ -431,6 +434,7 @@ void startAcquisitionRun(RunMode mode, const char *label, uint32_t odrSps, int g
 
 void finishAcquisitionRun() {
   digitalWrite(PIN_B3_WAKE_MARKER, LOW);
+  bool verifyB3 = g_b3VerifyRegs;
   uint64_t endUs = g_lastSampleUs > g_firstSampleUs ? g_lastSampleUs : esp_timer_get_time();
   double durSec = (g_receivedSamples > 1 && g_lastSampleUs > g_firstSampleUs)
                       ? (double)(g_lastSampleUs - g_firstSampleUs) / 1e6
@@ -442,6 +446,34 @@ void finishAcquisitionRun() {
 
   stopAcquisition();
 
+  bool b3RegOk = true;
+  if (verifyB3) {
+    struct ExpectedReg {
+      uint8_t addr;
+      uint8_t expected;
+    };
+    const ExpectedReg expectedRegs[] = {
+        {ADS1292_REG_CONFIG1, g_b3ExpectedCfg1},
+        {ADS1292_REG_CONFIG2, 0xA2},
+        {ADS1292_REG_CH1SET, 0x81},
+        {ADS1292_REG_CH2SET, 0x05},
+        {ADS1292_REG_RLDSENS, 0x2C},
+        {ADS1292_REG_LOFFSENS, 0x00},
+        {ADS1292_REG_RESP1, 0x02},
+        {ADS1292_REG_RESP2, 0x03},
+    };
+    if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
+    for (const auto &reg : expectedRegs) {
+      if (regReadSafe(reg.addr) != reg.expected) {
+        b3RegOk = false;
+      }
+    }
+    if (adsBusMutex) xSemaphoreGive(adsBusMutex);
+    if (!b3RegOk) {
+      Serial.println("# [ERR] B3 post-run register verification failed");
+    }
+  }
+
   Serial.printf("# === RUN_END | LABEL=%s | SAMPLES=%lu | DUR_S=%.3f | FS_HZ=%.3f | MISSED=%lu | BAD=%lu | QDROP=%lu | SDROP=%lu | STATUS=%s ===\n",
                 g_runLabel,
                 (unsigned long)g_receivedSamples,
@@ -451,7 +483,7 @@ void finishAcquisitionRun() {
                 (unsigned long)adsBadFrames,
                 (unsigned long)adsQueueDrops,
                 (unsigned long)adsSerialDrops,
-                (totalDrops == 0 && g_receivedSamples >= g_targetSamples) ? "PASS" : "FAIL");
+                (totalDrops == 0 && b3RegOk && g_receivedSamples >= g_targetSamples) ? "PASS" : "FAIL");
 }
 
 // ============================================================================
@@ -527,48 +559,98 @@ static char g_b1DynLabel[64] = {0};
 
 void runB3Wake(uint32_t odrSps, bool powerDown) {
   constexpr uint32_t restMs = 1000;
-  constexpr uint32_t wakeWaitMs = 10;
   digitalWrite(PIN_B3_WAKE_MARKER, LOW);
   if (digitalRead(PIN_ADS_PWDN) == LOW) {
     ads1292r::ads1292Reset(PIN_ADS_PWDN);
+    delay(200);
   }
   if (!configureAndVerifyAds(odrSps, 6, 0x05, false, false, true)) {
     Serial.println("# [ERR] B3 initial register verification failed");
     return;
   }
 
+  const uint8_t cfg1 = odrToRegBits(odrSps);
+  if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   if (powerDown) {
     digitalWrite(PIN_ADS_PWDN, LOW);
   } else {
     regWriteSafe(ADS1292_REG_RLDSENS, 0x00);
     sendAdsCmdSafe(CMD_STANDBY);
   }
+  if (adsBusMutex) xSemaphoreGive(adsBusMutex);
+
+  portENTER_CRITICAL(&adsDrdyMux);
+  adsDrdyCount = 0;
+  adsDrdyUs = 0;
+  portEXIT_CRITICAL(&adsDrdyMux);
+  adsMissedFrames = 0;
+  adsBadFrames = 0;
+  adsOverrunFrames = 0;
+  adsHeaderBadFrames = 0;
+  adsQueueDrops = 0;
+  adsSerialDrops = 0;
+  xQueueReset(adsQueue);
+
+  g_mode = RunMode::STREAM_SAMPLES;
+  g_runLabel = "b3_wake_dc";
+  g_targetSamples = odrSps;
+  g_receivedSamples = 0;
+  g_firstSampleUs = 0;
+  g_lastSampleUs = 0;
+  g_lastReportMs = millis();
+  g_b3ExpectedCfg1 = cfg1;
+  g_b3VerifyRegs = true;
+
   Serial.printf("# B3_REST | ODR=%lu | MODE=%s\n", (unsigned long)odrSps,
-                powerDown ? "power_down" : "standby");
+                powerDown ? "power-down" : "standby");
   delay(restMs);
 
+  if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   uint64_t wakeUs = esp_timer_get_time();
   digitalWrite(PIN_B3_WAKE_MARKER, HIGH);
-  bool regOk;
   if (powerDown) {
     digitalWrite(PIN_ADS_PWDN, HIGH);
-    delay(wakeWaitMs);
-    regOk = configureAndVerifyAds(odrSps, 6, 0x05, false, false, true);
+    bool awake = false;
+    uint32_t wakeStartMs = millis();
+    while (millis() - wakeStartMs < 250) {
+      sendAdsCmdSafe(CMD_SDATAC);
+      if (regReadSafe(ADS1292_REG_ID) == 0x73) {
+        awake = true;
+        break;
+      }
+      delay(1);
+    }
+    if (!awake) {
+      if (adsBusMutex) xSemaphoreGive(adsBusMutex);
+      g_mode = RunMode::IDLE;
+      g_b3VerifyRegs = false;
+      digitalWrite(PIN_B3_WAKE_MARKER, LOW);
+      Serial.println("# [ERR] B3 wake register verification failed");
+      return;
+    }
+    regWriteSafe(ADS1292_REG_CONFIG1, cfg1);
+    regWriteSafe(ADS1292_REG_CONFIG2, 0xA2);
+    regWriteSafe(ADS1292_REG_LOFF, 0x10);
+    regWriteSafe(ADS1292_REG_CH1SET, 0x81);
+    regWriteSafe(ADS1292_REG_CH2SET, 0x05);
+    regWriteSafe(ADS1292_REG_RLDSENS, 0x2C);
+    regWriteSafe(ADS1292_REG_LOFFSENS, 0x00);
+    regWriteSafe(ADS1292_REG_RESP1, 0x02);
+    regWriteSafe(ADS1292_REG_RESP2, 0x03);
   } else {
     sendAdsCmdSafe(CMD_WAKEUP);
-    delay(wakeWaitMs);
     regWriteSafe(ADS1292_REG_RLDSENS, 0x2C);
-    regOk = regReadSafe(ADS1292_REG_RLDSENS) == 0x2C &&
-            regReadSafe(ADS1292_REG_CONFIG1) == odrToRegBits(odrSps) &&
-            regReadSafe(ADS1292_REG_CONFIG2) == 0xA2;
   }
-  if (!regOk) {
-    digitalWrite(PIN_B3_WAKE_MARKER, LOW);
-    Serial.println("# [ERR] B3 wake register verification failed");
-    return;
-  }
+  sendAdsCmdSafe(CMD_RDATAC);
+  if (adsBusMutex) xSemaphoreGive(adsBusMutex);
+
+  g_runStartUs = esp_timer_get_time();
+  g_acqActive = true;
+  digitalWrite(PIN_ADS_START, HIGH);
+
   Serial.printf("# B3_WAKE_US=%llu\n", (unsigned long long)wakeUs);
-  startConfiguredRun(RunMode::STREAM_SAMPLES, "b3_wake_dc", odrSps, 6, 0x05, false, odrSps, true);
+  Serial.printf("# === RUN_BEGIN | LABEL=b3_wake_dc | ODR=%lu | GAIN=6 | MUX=0x05 | TEST1HZ=0 | TARGET=%lu | REG_OK=1 ===\n",
+                (unsigned long)odrSps, (unsigned long)odrSps);
 }
 
 void handleLineCommand(const String &cmdLine) {
@@ -610,12 +692,13 @@ void handleLineCommand(const String &cmdLine) {
 
   char stateStr[16] = {0};
   if (sscanf(cmdLine.c_str(), "%15s %lu %15s", tag, &odr, stateStr) == 3 && strcmp(tag, "B3") == 0) {
-    if ((odr != 500 && odr != 1000 && odr != 2000) ||
-        (strcmp(stateStr, "standby") != 0 && strcmp(stateStr, "power_down") != 0)) {
-      Serial.println("# [ERR] Use @B3 <500|1000|2000> <standby|power_down>");
+    bool isPowerDown = (strcmp(stateStr, "power-down") == 0 || strcmp(stateStr, "power_down") == 0);
+    bool isStandby = (strcmp(stateStr, "standby") == 0);
+    if ((odr != 500 && odr != 1000 && odr != 2000) || (!isPowerDown && !isStandby)) {
+      Serial.println("# [ERR] Use @B3 <500|1000|2000> <standby|power-down>");
       return;
     }
-    runB3Wake(odr, strcmp(stateStr, "power_down") == 0);
+    runB3Wake(odr, isPowerDown);
     return;
   }
   if (sscanf(cmdLine.c_str(), "%15s %lu %15s", tag, &odr, stateStr) == 3 && strcmp(tag, "B2") == 0) {
@@ -667,7 +750,7 @@ void printMenu() {
   Serial.println("#   --- HW-1 MO RONG (B-1 & B-2 DA TOC DO 500/1000/2000 SPS) ---");
   Serial.println("#   @B1 <sps> <gain> <int|ext|test> <sec>  (VD: @B1 1000 6 int 61)");
   Serial.println("#   @B2 <sps> <w|x|y|z|v>                  (VD: @B2 500 v)");
-  Serial.println("#   @B3 <sps> <standby|power_down>         (GPIO16: wake marker)");
+  Serial.println("#   @B3 <sps> <standby|power-down>         (GPIO16: wake marker)");
   Serial.println("#   @ID <sps> <gain> <int|ext>             (Kiem tra thanh ghi o ODR/Gain)");
   Serial.println("#   [s]  Dung phep do hien tai | [h] In lai menu");
   Serial.println("# ======================================================================");
