@@ -293,6 +293,12 @@ bool configureAndVerifyAds(uint32_t odrSps, int gain, uint8_t ch2Mux, bool enabl
     sendAdsCmdSafe(CMD_SDATAC);
     delay(20);
   } else {
+    if (digitalRead(PIN_ADS_PWDN) == LOW) {
+      ads1292r::ads1292Reset(PIN_ADS_PWDN);
+      delay(200);
+    }
+    sendAdsCmdSafe(CMD_WAKEUP);
+    delay(10);
     // Đảm bảo đã thoát hẳn RDATAC trước khi ghi thanh ghi mới cho Gain 4/6/12
     sendAdsCmdSafe(CMD_SDATAC);
     delay(10);
@@ -506,6 +512,10 @@ void enterM2Standby(uint32_t odrSps = 2000) {
     ads1292r::ads1292Reset(PIN_ADS_PWDN);
     delay(200);
   }
+  if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
+  sendAdsCmdSafe(CMD_WAKEUP);
+  delay(20);
+  if (adsBusMutex) xSemaphoreGive(adsBusMutex);
   bool ok = configureAndVerifyAds(odrSps, 6, 0x00, false, false);
   if (adsBusMutex) xSemaphoreTake(adsBusMutex, portMAX_DELAY);
   // Tắt RLD trong Standby để đúng trạng thái standby sạch
@@ -542,6 +552,17 @@ void enterM2Converting(bool enableRld, bool readSpiOnDrdy, uint32_t odrSps = 200
   sendAdsCmdSafe(CMD_RDATAC);
   delay(10);
   if (adsBusMutex) xSemaphoreGive(adsBusMutex);
+
+  portENTER_CRITICAL(&adsDrdyMux);
+  adsDrdyCount = 0;
+  adsDrdyUs = 0;
+  portEXIT_CRITICAL(&adsDrdyMux);
+  adsMissedFrames = 0;
+  adsBadFrames = 0;
+  adsOverrunFrames = 0;
+  adsHeaderBadFrames = 0;
+  adsQueueDrops = 0;
+  if (adsQueue) xQueueReset(adsQueue);
 
   g_acqActive = readSpiOnDrdy; // false: chỉ đo dòng chuyển đổi ADC; true: kèm đọc SPI thực tế
   digitalWrite(PIN_ADS_START, HIGH);
