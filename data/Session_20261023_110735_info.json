@@ -1,0 +1,25 @@
+{
+  "session_id": "20261023_110735",
+  "start_time": "2026-10-23 11:07:35",
+  "duration_seconds": 43.92,
+  "semg": {
+    "file": "data\\sEMG_2000SPS_20261023_110735.csv",
+    "samples": 87926,
+    "sampling_rate": "2000 SPS",
+    "timestamp_col": "timestamp_us"
+  },
+  "imu": {
+    "file": "data\\IMU_100Hz_20261023_110735.csv",
+    "samples": 4356,
+    "sampling_rate": "100 Hz",
+    "timestamp_col": "host_us"
+  },
+  "combined": {
+    "file": "data\\Combined_20261023_110735.csv",
+    "rows": 87926,
+    "row_rate": "2000 SPS (theo sEMG)",
+    "timestamp_col": "timestamp_us",
+    "note": "Mỗi dòng 1 mẫu sEMG; cột IMU giữ mẫu IMU gần nhất (imu_seq đổi = mẫu IMU mới); button_state lấy theo dòng sEMG."
+  },
+  "sync_clock": "Cả 3 file đồng bộ chính xác qua đồng hồ vi điều khiển esp_timer_get_time() (đơn vị micro-giây)."
+}

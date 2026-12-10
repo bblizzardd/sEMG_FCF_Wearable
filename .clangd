@@ -1,0 +1,29 @@
+CompileFlags:
+  Remove:
+    - -mlongcalls
+    - -fstrict-volatile-bitfields
+    - -fno-tree-switch-conversion
+    - -freorder-blocks
+    - -fipa-pta
+  Add:
+    - --target=i686-unknown-elf
+    - -U__i386__
+    - -U__i686__
+    - -U_WIN32
+    - -U_MSC_VER
+    - -D__XTENSA__=1
+    - -D__xtensa__=1
+    - -D__XTENSA_EL__=1
+    - -D__XTENSA_WINDOWED_ABI__=1
+    - -D_USE_MATH_DEFINES
+    - -I.pio/clangd_shim/sub
+    - -Iinclude
+    - -Isrc
+    - -Ilib/Ads1292R
+    - -IC:/Users/ADMIN/.platformio/packages/framework-arduinoespressif32/libraries/SPI/src
+    - -IC:/Users/ADMIN/.platformio/packages/framework-arduinoespressif32/libraries/WiFi/src
+    - -isystemC:/Users/ADMIN/.platformio/packages/toolchain-xtensa-esp32s3/xtensa-esp32s3-elf/include/c++/8.4.0
+    - -isystemC:/Users/ADMIN/.platformio/packages/toolchain-xtensa-esp32s3/xtensa-esp32s3-elf/include/c++/8.4.0/xtensa-esp32s3-elf
+    - -isystemC:/Users/ADMIN/.platformio/packages/toolchain-xtensa-esp32s3/xtensa-esp32s3-elf/include
+    - -idirafterC:/Users/ADMIN/.platformio/packages/toolchain-xtensa-esp32s3/lib/gcc/xtensa-esp32s3-elf/8.4.0/include
+    - -idirafterC:/Users/ADMIN/.platformio/packages/toolchain-xtensa-esp32s3/lib/gcc/xtensa-esp32s3-elf/8.4.0/include-fixed

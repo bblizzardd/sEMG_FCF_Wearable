@@ -1,0 +1,11 @@
+{
+  "n_samples": 20000,
+  "vpp_measured_mv": 2.0208,
+  "vpp_nominal_mv": 2.0167,
+  "amp_error_pct": 0.21,
+  "freq_measured_hz": 0.9777,
+  "freq_nominal_hz": 0.9766,
+  "pass_amp_5pct": true,
+  "pass_freq_1hz": true,
+  "meta_end": "# === RUN_END | LABEL=tier2_test_signal_g6 | SAMPLES=20000 | DUR_S=9.988 | FS_HZ=2002.309 | MISSED=0 | BAD=0 | QDROP=0 | SDROP=0 | STATUS=PASS ==="
+}
