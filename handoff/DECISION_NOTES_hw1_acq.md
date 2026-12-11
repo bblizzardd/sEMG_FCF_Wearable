@@ -486,4 +486,143 @@ Giờ pin = 500 mAh / I_sys,tb
 
 ## §11. KẾT QUẢ (chỉ nối thêm sau khi khoá)
 
-*(trống)*
+### §11.1 Lần chạy
+
+- **Thời điểm:** 2026-12-11, sau commit khoá `1b8fcfb`.
+- **Lệnh:** `python preprocessing/hw1_acq_sim.py --noise-csv data/bench_hw1/B1_noise_summary.csv --twake-csv data/bench_hw1/B3_wake.csv`. Phần chạy chuỗi mất 818 s.
+- **Kiểm tra:** mọi phép kiểm (a)–(f) đạt. Đặc trưng chế độ v2b khớp v2b trên cả 141 set, lệch tương đối lớn nhất 9.9e-13.
+- **ASSERT §2 khớp:** Zenodo 13 người / 141 chuỗi / 10 741 rep; WSD 34 / 1 090 / 22 317.
+- Không chuỗi nào bị gán s = 0 (`frac_s0` = 0 ở mọi ô). Không rep nào bị mất do đánh thức (`n_lost` = 0 ở mọi cấu hình).
+- **File kết quả:** `data/results/hw1_acq_chains.csv`, `hw1_acq_summary.csv`, `hw1_acq_theory.csv`.
+- **Ghi chú về cột `equiv_state`:** trong `hw1_acq_summary.csv`, cột này có giá trị ở cả các hàng `500_M1`, và log in "KHÁC" cạnh các ô 500 SPS. Đó là hàm tính trạng thái chạy máy móc cho mọi hàng M = 1. Theo §5, DR500 không có phán quyết vì DR1000 không đạt.
+
+### §11.2 RQ1, họ H-ACQ-DR
+
+R_slope so với (2000, M = 1), kèm CI 95% bootstrap theo người:
+
+| | WSD 1000 | Zenodo 1000 | WSD 500 (chỉ ước lượng) | Zenodo 500 (chỉ ước lượng) |
+|---|---|---|---|---|
+| MDF | 0.923 [0.916, 0.929] | 0.943 [0.931, 0.954] | 0.719 [0.700, 0.738] | 0.783 [0.752, 0.814] |
+| MNF | 0.933 [0.926, 0.939] | 0.958 [0.946, 0.973] | 0.734 [0.713, 0.753] | 0.804 [0.764, 0.843] |
+| ZC | 0.920 [0.905, 0.935] | **0.860 [0.829, 0.886]** | 0.715 [0.685, 0.745] | 0.743 [0.696, 0.788] |
+| SSC | 0.960 [0.934, 0.986] | **0.654 [0.584, 0.720]** | 0.765 [0.701, 0.829] | 0.613 [0.538, 0.684] |
+| RMS | 1.016 [1.013, 1.019] | 1.009 [1.001, 1.016] | 1.053 [1.041, 1.066] | 1.034 [1.002, 1.064] |
+
+- **DR1000: KHÔNG ĐẠT.** 8/10 ô TƯƠNG ĐƯƠNG. Hai ô **KHÁC**, đều là Zenodo: ZC và SSC. Không ô nào INCONCLUSIVE.
+- **DR500: không kiểm** (§5). Ước lượng và CI báo ở bảng trên, không gắn phán quyết.
+- **f\* = 2000 SPS** (§5): không có tốc độ thấp hơn nào đạt H-ACQ-DR. Cổng điện đạt ở 1000 và 500 SPS (§9), nhưng không còn tác dụng.
+- **R_slope cạnh Δρ_dir ở DR1000** (quyết định trưởng nhóm 11/12: đặt cạnh nhau, không rút kết luận chung):
+
+  | DR1000 | WSD: R / Δρ_dir | Zenodo: R / Δρ_dir |
+  |---|---|---|
+  | MDF | 0.923 / −0.017 | 0.943 / −0.008 |
+  | MNF | 0.933 / −0.009 | 0.958 / +0.004 |
+  | ZC | 0.920 / −0.005 | 0.860 / −0.019 |
+  | SSC | 0.960 / −0.007 | 0.654 / −0.043 |
+- **Lệch MDF theo Hz** (\|cấu hình − tham chiếu\| qua rep, trung vị [IQR]):
+  - 1000 SPS: WSD 1.32 [0.63, 2.52], Zenodo 1.60 [0.70, 3.04].
+  - 500 SPS: WSD 5.04 [2.85, 8.54], Zenodo 6.46 [3.36, 11.25].
+  - MNF lớn hơn khoảng 2 lần (xem `hw1_acq_summary.csv`).
+- **Chỉ số phụ** (chỉ báo cáo), R_slope ở 1000 / 500 SPS:
+  - FL1: WSD 0.906 / 0.670; Zenodo 0.937 / 0.749.
+  - FInsm5: WSD 0.981 / 0.898; Zenodo 0.982 / 0.865.
+
+### §11.3 Tham chiếu so với tín hiệu gốc (§3 bước 8, chỉ báo cáo)
+
+R_slope của (2000, M = 1) so với tín hiệu gốc ở fs gốc:
+
+| | MDF | MNF | ZC | SSC | RMS |
+|---|---|---|---|---|---|
+| WSD | 0.966 | 0.967 | 0.999 | 1.039 | 1.003 |
+| Zenodo | 0.964 | 0.972 | **0.842 [0.766, 0.911]** | 1.040 | 1.005 |
+
+Ngay ở 2000 SPS, chuỗi thu đã nén độ dốc ZC của Zenodo 16% so với tín hiệu gốc.
+
+### §11.4 RQ2 ở f\* = 2000 SPS (mô tả, không phán quyết)
+
+R_slope [CI] và E_rel, kèm mức E_rel lý thuyết chỉ do lấy mẫu con (trong ngoặc). Nghỉ standby (dòng chính):
+
+| | M = 2: R | M = 2: E_rel | M = 4: R | M = 4: E_rel | SE_rel |
+|---|---|---|---|---|---|
+| WSD MDF | 1.023 [1.011, 1.034] | 0.129 (0.118) | 1.020 [0.999, 1.039] | 0.211 (0.193) | 0.209 |
+| WSD MNF | 1.017 [1.006, 1.028] | 0.099 (0.087) | 1.024 [1.005, 1.044] | 0.163 (0.143) | 0.154 |
+| WSD ZC | 1.020 [1.007, 1.033] | 0.112 (0.102) | 1.037 [1.014, 1.058] | 0.187 (0.168) | 0.180 |
+| WSD SSC | 1.014 [1.004, 1.024] | 0.125 (0.112) | 1.018 [0.999, 1.037] | 0.216 (0.183) | 0.196 |
+| WSD RMS | 1.002 [0.988, 1.015] | 0.134 (0.125) | 1.004 [0.983, 1.024] | 0.234 (0.203) | 0.219 |
+| Zenodo MDF | 1.030 [0.989, 1.076] | 0.152 (0.130) | 1.050 [0.990, 1.111] | 0.224 (0.208) | 0.196 |
+| Zenodo MNF | 1.012 [0.988, 1.036] | 0.135 (0.111) | 1.036 [0.979, 1.091] | 0.218 (0.178) | 0.168 |
+| Zenodo ZC | 1.040 [1.007, 1.070] | 0.146 (0.125) | 1.080 [1.029, 1.122] | 0.223 (0.199) | 0.187 |
+| Zenodo SSC | 1.031 [0.993, 1.068] | 0.153 (0.126) | 1.092 [1.020, 1.157] | 0.238 (0.202) | 0.191 |
+| Zenodo RMS | 1.062 [1.001, 1.124] | 0.268 (0.240) | 1.109 [0.987, 1.241] | 0.472 (0.384) | 0.362 |
+
+- E_rel đo được cao hơn mức lý thuyết 1.08–1.23 lần ở cả 20 ô.
+- R_slope lớn hơn 1 ở cả 20 ô. Cơ chế của hiện tượng này không được khai trước, nên không diễn giải ở đây.
+- **Dòng phụ power-down:** R_slope khác standby tối đa 0.024 (Zenodo SSC, M = 2). E_rel của power-down cao hơn ở 18/20 ô, nhiều nhất +0.014.
+- Mức E_rel lý thuyết do script tính lại trên tham chiếu mô phỏng, lệch tối đa 0.02 so với số ở §7 (vốn tính trên đặc trưng của pipeline cũ).
+- Giờ pin cho Bảng 2 chờ `hw1_energy_model.py` (§10).
+
+### §11.5 Chấm dự đoán §7
+
+Chấm cả 14 dòng ở bảng §7, kể cả hai dòng E_rel lý thuyết (là số tính được, không phải phán đoán) và dòng power-down thêm ngày 11/12.
+
+| Dự đoán | Kết quả | Chấm |
+|---|---|---|
+| Tham chiếu so với gốc: 0.97–1.01 cho mọi chỉ số | 4/10 ô chính trong khoảng. MDF và MNF thấp hơn một chút (0.964–0.972), Zenodo ZC thấp xa (0.842), SSC trên khoảng (1.04) | **Sai** |
+| DR1000, MDF/MNF/ZC/SSC: 0.88–0.99, nghiêng về dưới 1 | 8/8 ô dưới 1; 6/8 trong khoảng; Zenodo ZC 0.860 và SSC 0.654 thấp hơn khoảng | Đúng một phần (đúng chiều; đánh giá thấp méo ở ZC/SSC trên Zenodo) |
+| DR1000, RMS: 0.95–1.10 | 1.016 và 1.009 | Đúng |
+| DR1000, phán quyết họ: INCONCLUSIVE hoặc trượt ít nhất một ô (do chỉ 13 người, biên hẹp) | Trượt ở 2 ô KHÁC, CI hẹp; không ô nào INCONCLUSIVE | Đúng kết quả, sai cơ chế |
+| DR500, MDF/MNF: 0.60–0.85, nằm hẳn ngoài khoảng | 0.719–0.804, CI cả 4 ô nằm hẳn dưới 0.90 | Đúng |
+| DR500, RMS > 1.0 | 1.053 và 1.034 | Đúng |
+| \|Δρ_dir\| < 0.05 ở DR1000 và DR500, các chỉ số phổ | DR1000: 8/8 ô đạt. DR500: Zenodo 4/4 đạt; WSD 0/4 (−0.067 đến −0.100) | Sai một phần |
+| Dòng toàn hệ 2000 → 1000 → 500 ở M = 1: giảm dưới 5% | Giảm 5.27% / 6.06% và 11.44% / 13.16% (§9) | **Sai** |
+| E_rel lý thuyết, M = 2 và M = 4 | Script tính lại, lệch tối đa 0.02 | Số tính được, không chấm |
+| E_rel đo thật gấp 1.1–1.5 lần lý thuyết | 20/20 ô cao hơn lý thuyết; 15/20 trong khoảng, 5 ô ở 1.075–1.093 | Đúng chiều; độ lớn nhỏ hơn dự đoán ở 5 ô |
+| R_slope ở M = 2, 4 với standby: 0.95–1.05 | 16/20 ô; 4 ô Zenodo nằm ngoài (1.06–1.11), đều lớn hơn 1 | Đúng một phần |
+| Dòng toàn hệ ở M = 2, 4: giảm 25–50%, ít hơn 1 − d_on | Số tạm, B-2 lấy từ báo cáo. Lớp board: 29.2 / 43.7 / 32.7 / 49.1%, đạt 4/4. Lớp chip: 33.4 / 50.1 / 37.5 / 56.3%, đạt 2/4. Cả 8 số đều nhỏ hơn 1 − d_on | Dòng không nói lớp nào; chấm chính thức khi có `hw1_energy_model.py` |
+| Power-down lệch xa 1 hơn standby ở ít nhất 11/20 ô | 9/20 | **Sai** |
+
+Kiểu sai lặp lại: hai lần đánh giá thấp méo của chuỗi thu với ZC và SSC trên Zenodo (dòng tham chiếu so với gốc và dòng DR1000), và đánh giá quá cao ảnh hưởng của thời gian cắt đầu rep (dòng power-down và cận dưới 1.1 của dòng E_rel).
+
+### §11.6 Cách đọc theo §8, và các chỗ note không phủ
+
+- **DR1000 trượt**, nên f\* = 2000, không kiểm DR500, và vẫn báo ước lượng của 500 SPS.
+  - Phát biểu cho họ: *"ở 1000 SPS, độ dốc xu hướng mỏi không được chứng minh là giữ nguyên trong biên ±10% cho cả 5 chỉ số trên cả 2 dataset"*.
+  - Theo từng ô: 8 ô tương đương trong ±10%. Ở Zenodo, độ dốc ZC và SSC khác tham chiếu, CI nằm hẳn ngoài biên ±10%.
+  - Không viết "1000 SPS làm hỏng chỉ số mỏi" như một nhận định chung.
+- **Không dùng tên "Sinc3 trap"** (quyết định trưởng nhóm 11/12). Note không phủ tình huống này: §8 chỉ cho dùng tên đó khi có ô KHÁC ở một "chỉ số phổ", nhưng không định nghĩa ZC và SSC có thuộc nhóm đó hay không, và DR500 không có phán quyết. Mặc định khi note không phủ là không cấp phép. Thêm một lý do cơ chế: ngay ở 2000 SPS, ZC của Zenodo đã lệch 16% so với tín hiệu gốc (§11.3), nên méo của ZC và SSC có thể không chỉ do Sinc3.
+- **Câu "Spearman không phát hiện được méo này" không dùng.** §8 chỉ gắn câu đó với DR500 KHÁC. Các ô DR1000 được báo R_slope cạnh Δρ_dir (§11.2), không kèm kết luận chung (quyết định trưởng nhóm 11/12).
+- **RQ2:** chỉ mô tả. Không viết "M = 2 là đủ" hay "chấp nhận được".
+- Không có phát biểu nào về khả năng dự đoán mỏi hay kiệt sức.
+
+### §11.7 Chẩn đoán lọc lý tưởng ở 1000 SPS: khai trước khi chạy
+
+> **CHẨN ĐOÁN LỌC LÝ TƯỞNG — TRẠNG THÁI KHAI TRƯỚC: DUYỆT 2026-12-11.**
+> - Viết 11/12, sau khi đã thấy §11.2–§11.6 và trước khi chạy chẩn đoán. Trưởng nhóm duyệt nguyên văn dự đoán và quy tắc đọc ngày 11/12, không sửa dòng nào.
+> - Phép đo này nằm ngoài phần khai trước của §1–§10. Trưởng nhóm cho chạy ngày 11/12.
+> - Script chỉ chạy đủ khi dòng trên ghi "DUYỆT".
+
+- **Câu hỏi.** Ở 1000 SPS, phần độ dốc bị lệch so với 2000 SPS đến từ đáp ứng của Sinc3 (−3 dB ở 262 Hz, −9.34 dB ở 450 Hz, chồng phổ trên 500 Hz), hay từ chính việc lấy mẫu ở 1000 SPS? ZC và SSC là phép đếm giữa các mẫu liền nhau, nên có thể phụ thuộc vào tốc độ lấy mẫu.
+- **Thiết kế: một cấu hình `1000_ideal`.**
+  - Thay Sinc3 bằng FIR pha tuyến tính 1023 tap: phẳng trong ±0.0002 dB ở 20–450 Hz; ≤ −32 dB từ 500 Hz; ≤ −88 dB từ 520 Hz.
+  - Mọi bước khác giữ nguyên như (1000, M = 1): lọc RC, hạ mẫu, σ = 1.355 µV với **cùng một chuỗi nhiễu** (cùng seed), lượng tử, lọc bước 7, trích đặc trưng.
+  - Tham chiếu và (1000, M = 1) được tính lại; script kiểm chúng trùng bit với `hw1_acq_chains.csv`. Bản smoke đã đạt kiểm này.
+  - Script: `preprocessing/hw1_acq_diag_ideal.py`. Kết quả: `data/results/hw1_acq_diag_ideal_{chains,summary,decomp}.csv`.
+  - Bootstrap 10 000 lần theo người, seed 42.
+- **Thước đo.**
+  - R_ideal = R_slope của `1000_ideal` so với (2000, M = 1), kèm CI. Mẫu số E_p\|s_ref\| đã biết từ bản chạy chính; chỉ tử số là mới.
+  - Phần hụt được hồi phục: f = (R_ideal − R_sinc3) / (1 − R_sinc3). Chỉ tính f ở ô có \|1 − R_sinc3\| ≥ 0.03, tức 8 ô MDF, MNF, ZC, SSC × 2 dataset; RMS không tính f.
+- **Quy tắc đọc.** f ≥ 2/3: "chủ yếu do Sinc3". f ≤ 1/3: "chủ yếu không do Sinc3". Ở giữa: "cả hai". Không gắn trạng thái tương đương.
+- **Phạm vi cấp phép.**
+  - Phép đo này không đổi phán quyết DR1000, không đổi f\*, và không mở lại tên bài.
+  - ADS1292R không có tuỳ chọn lọc nào như vậy, nên kết quả không phải khuyến nghị thiết kế.
+  - Kết quả vào bài (một đoạn hoặc một bảng nhỏ ở Discussion) bất kể ra chiều nào.
+- **Điều khoản dừng.** Chỉ chạy một cấu hình này. Không chạy thêm biến thể nào (500 SPS lý tưởng, bậc lọc khác, M khác), dù kết quả ra sao.
+- **Dự đoán** (agent đề xuất, trưởng nhóm duyệt 11/12):
+
+| Ô | Dự đoán | Độ tin | Cơ chế |
+|---|---|---|---|
+| MDF, MNF × 2 dataset (4 ô) | f ≥ 2/3, "chủ yếu do Sinc3" | trung bình | Lọc lý tưởng phẳng tới 450 Hz và không chồng phổ, nên phổ trong 20–450 Hz ở 1000 SPS gần như trùng 2000 SPS |
+| RMS × 2 dataset | R_ideal trong [0.98, 1.02] | trung bình | Phần RMS lệch hiện tại (1.009–1.016) đến từ việc Sinc3 làm sụt 262–450 Hz |
+| Zenodo SSC | f ≤ 1/3, "chủ yếu không do Sinc3"; R_ideal ≤ 0.80 | thấp | Ở 1000 SPS, với nội dung tới 450 Hz, gần như mẫu nào cũng đổi dấu độ dốc, nên số đếm bão hoà và kém nhạy với dịch phổ. Bỏ Sinc3 giữ lại nhiều tần cao hơn, nên bão hoà không giảm. Ủng hộ: ở 2000 SPS, SSC không bị nén so với tín hiệu gốc (1.04, §11.3) |
+| Zenodo ZC | 1/3 < f < 2/3, "cả hai" | thấp | ZC nhạy với phần sụt gần 450 Hz (ở 2000 SPS đã lệch 16% so với gốc, §11.3), và cũng bỏ sót khi hai lần qua 0 nằm trong cùng 1 ms |
+| WSD ZC, SSC | f ≥ 2/3, "chủ yếu do Sinc3" | thấp | WSD ít nội dung tần cao: ở 1000 SPS với Sinc3, SSC chỉ lệch tới 0.96, so với 0.65 ở Zenodo. Vì vậy số đếm ít bão hoà, và phần hụt còn lại chủ yếu do Sinc3 |
