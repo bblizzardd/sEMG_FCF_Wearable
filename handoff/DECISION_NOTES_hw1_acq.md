@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Ngày viết nháp | 2026-12-02 |
-| Hạn khoá | CN 2026-12-06 |
+| Hạn khoá | CN 2026-12-06; khoá thật 2026-12-11 |
 | Nhánh | `tri` |
 | Người yêu cầu | trưởng nhóm |
 | Người viết | agent |
@@ -11,7 +11,11 @@
 | Cập nhật 4/12 (tối) | Đối chiếu với M0, M1, M2 của Moi (nhánh `moi_dev`, commit `f3eae87`, đo 19/11–1/12) và nhánh `sEMG` (`29a5001`). Các chỗ đổi: §1, §3 bước 1b, bước 2 và bước 4, §7 dòng đầu, §9, §10 |
 | Cập nhật 11/12 | Đưa số đo B-1, B-2, B-3, B-4, B-6 vào note (Moi và Bình; nhánh `moi_dev`, commit `848e9ac`, đo 8–10/12). Bản nháp ngay trước lần cập nhật này là commit `9ed0a76` trên nhánh `tri`. Quyết định mới của trưởng nhóm: (1) σ tính theo nhiễu trong dải (§3 bước 4); (2) standby là chế độ nghỉ chính, power-down là dòng phụ (§9); (3) T_fifo = 0.5 s; (4) thêm một dòng dự đoán cho dòng phụ power-down (§7). Các chỗ đổi: §3 bước 4 và bước 6, §5, §7 (chỉ thêm ghi chú, không sửa dòng nào), §9, §10 |
 
-> **TRẠNG THÁI: BẢN NHÁP, CHƯA KHOÁ.**
+> **TRẠNG THÁI: KHOÁ 2026-12-11.**
+> - Khoá trễ 5 ngày so với hạn CN 6/12. Lúc khoá đã biết số đo B-1 đến B-6 và kết quả cổng điện 5% (§9). Chưa chạy cấu hình suy giảm nào, kể cả trên một trial; `--smoke` không in độ dốc, R hay E.
+> - Lịch sử trên nhánh `tri`: bản nháp 4/12 là commit `9ed0a76`; nạp số đo bàn là commit `462f043`; commit khoá ngay sau đó.
+>
+> *Trước khi khoá, dòng trên ghi "bản nháp" và đi kèm hai quy tắc sau. Quy tắc thứ hai vẫn áp dụng từ nay:*
 > - Nhóm đọc và sửa §1–§9 tới hết **CN 6/12**. Khoá bằng cách đổi dòng này thành "KHOÁ" kèm ngày.
 > - Sau khi khoá, chỉ được nối thêm §11 (kết quả). Không sửa §1–§10. Phần khai trước nào sai thì ghi chỗ sai ở §11.
 >
@@ -269,6 +273,11 @@ Agent viết, nhóm sửa trước khi khoá. Với tỉ số, dự đoán cả 
 - Dòng "R_slope ở M = 2 và M = 4 (méo do cắt đầu rep)" viết với giả định T_wake cỡ 10 ms. Vì vậy dòng đó chỉ áp cho nghỉ standby. Dòng phụ power-down có dự đoán riêng ở dòng cuối bảng. Trưởng nhóm duyệt dòng này ngày 11/12.
 - Các dòng còn lại chưa bị số liệu nào chạm tới. Số đo B-1 và B-3 là đầu vào của mô phỏng, không phải kết quả.
 
+**Duyệt 11/12 (trưởng nhóm, ngay trước khi khoá):**
+- Giữ nguyên mọi dòng có từ 4/12.
+- Dòng "Tham chiếu so với tín hiệu gốc" vẫn giữ 0.97–1.01. Từ 4/12 đã biết thêm hai cơ chế cùng có thể kéo R_slope xuống dưới 1: lọc RC (tổng mức sụt −3.3 dB ở 450 Hz) và nhiễu cộng vào tham chiếu (1.52 µV trong dải). Nhóm ước lượng cả hai nhỏ, nên không sửa khoảng.
+- Dòng power-down giữ ngưỡng "ít nhất 11 trong 20 ô".
+
 ---
 
 ## §8. CÁCH ĐỌC KẾT QUẢ, viết trước để không thành diễn giải cứu vãn
@@ -467,7 +476,7 @@ Giờ pin = 500 mAh / I_sys,tb
 - Dự đoán cho dòng phụ power-down: dòng cuối bảng §7.
 
 **Còn mở, phải chốt trước khi khoá:**
-- Nhóm duyệt bảng dự đoán ở §7, trừ hai dòng về dòng toàn hệ (xem ghi chú dưới bảng).
+- Nhóm duyệt bảng dự đoán ở §7, trừ hai dòng về dòng toàn hệ (xem ghi chú dưới bảng). **Đã duyệt 11/12** (§7).
 
 **Việc còn treo, không chặn việc khoá** (không đụng tới mô phỏng):
 - Moi đưa `data/bench_hw1/B2_afe_current.csv` vào repo. Sau đó mới viết `hw1_energy_model.py`.
