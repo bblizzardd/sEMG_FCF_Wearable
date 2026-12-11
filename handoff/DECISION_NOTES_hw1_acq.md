@@ -7,8 +7,9 @@
 | Nhánh | `tri` |
 | Người yêu cầu | trưởng nhóm |
 | Người viết | agent |
-| Script | `preprocessing/hw1_acq_sim.py` — đã viết 4/12; `--check` và `--smoke` đạt |
+| Script | `preprocessing/hw1_acq_sim.py` — đã viết 4/12; sửa 11/12 (σ theo nhiễu trong dải, thêm dòng phụ power-down); `--check` và `--smoke` đạt lại 11/12 |
 | Cập nhật 4/12 (tối) | Đối chiếu với M0, M1, M2 của Moi (nhánh `moi_dev`, commit `f3eae87`, đo 19/11–1/12) và nhánh `sEMG` (`29a5001`). Các chỗ đổi: §1, §3 bước 1b, bước 2 và bước 4, §7 dòng đầu, §9, §10 |
+| Cập nhật 11/12 | Đưa số đo B-1, B-2, B-3, B-4, B-6 vào note (Moi và Bình; nhánh `moi_dev`, commit `848e9ac`, đo 8–10/12). Bản nháp ngay trước lần cập nhật này là commit `9ed0a76` trên nhánh `tri`. Quyết định mới của trưởng nhóm: (1) σ tính theo nhiễu trong dải (§3 bước 4); (2) standby là chế độ nghỉ chính, power-down là dòng phụ (§9); (3) T_fifo = 0.5 s; (4) thêm một dòng dự đoán cho dòng phụ power-down (§7). Các chỗ đổi: §3 bước 4 và bước 6, §5, §7 (chỉ thêm ghi chú, không sửa dòng nào), §9, §10 |
 
 > **TRẠNG THÁI: BẢN NHÁP, CHƯA KHOÁ.**
 > - Nhóm đọc và sửa §1–§9 tới hết **CN 6/12**. Khoá bằng cách đổi dòng này thành "KHOÁ" kèm ngày.
@@ -90,21 +91,30 @@ Một **chuỗi** là một kênh cơ trong một set. Mọi cấu hình đượ
    - **Clock thật (M1):** ở cấu hình 2000 SPS, tốc độ đo được là 2002.306–2002.316 Hz, tức lệch **+0.115%**, ổn định trong 5 phút (datasheet cho dao động nội ±0.5% ở 25 °C). Mô phỏng dùng giá trị danh định. Vì f_MOD, f_DR và các điểm không của Sinc3 cùng tỉ lệ với f_CLK, lệch này chỉ dời đáp ứng 0.115% trên trục tần số. Mức sụt tại 450 Hz đổi 0.005 dB ở 2000 SPS và 0.023 dB ở 1000 SPS; ở 500 SPS, trong dải 20–237.5 Hz, đổi không quá 0.026 dB. Bỏ qua được.
 3. **Hạ mẫu xuống f_DR bằng cách lấy mỗi mẫu thứ 4000/f_DR, KHÔNG thêm lọc chống chồng phổ.** Ngoài Sinc3, chip chỉ có lọc RC ở bước 1b (sụt khoảng 1 dB ở 450 Hz), không đủ chống chồng phổ ở 500 SPS, nên phần chồng phổ ở 500 SPS là một phần của hiện tượng cần đo. Dùng `resample_poly` ở bước này là sai, vì nó tự thêm một lọc chống chồng phổ.
 4. **Cộng nhiễu nền.**
-   - Nhiễu Gaussian trắng, seed cố định theo chuỗi. σ bằng độ lệch chuẩn của mẫu thô khi ngắn mạch đầu vào, đo ở **B-1** cùng f_DR và gain 6, quy về đầu vào.
-   - Dữ liệu gốc vốn đã có nhiễu của thiết bị gốc, nên phần nhiễu cộng thêm làm kết quả nghiêng về phía xấu (thận trọng).
-   - Trước khi có B-1, chỉ chạy `--smoke` với σ tạm 1 µV.
-   - Số đo sơ bộ ở 2000 SPS (M1, §9) cho thấy phổ nhiễu gần trắng, nên mô hình nhiễu trắng hợp lý: ở gain 6, ngắn mạch nội, σ trong 20–450 Hz chia σ toàn băng là 0.67; nhiễu trắng cho √(430/1000) = 0.66.
-   - **Chưa chốt:** σ lấy từ ngắn mạch nội hay ngắn mạch ngoài (§10). Ở gain 6, hai số lệch nhau 22%.
+   - Nhiễu Gaussian trắng, seed cố định theo chuỗi, cộng ở f_DR ngay sau bước 3, quy về đầu vào, gain 6.
+   - **σ chỉnh theo nhiễu trong dải (sửa 11/12):** σ_sim(f_DR) = n_dải(f_DR) / g(f_DR).
+     - n_dải là µV rms trong dải của bước 7 (20–450 Hz; 20–237.5 Hz ở 500 SPS), đo ở **B-1** khi ngắn mạch ngoài, trung bình 3 lần. Script đo của Moi lọc bằng đúng bộ lọc nhân quả của bước 7 và bỏ T_IIR đầu.
+     - g là hệ số khuếch đại nhiễu trắng của chính bộ lọc đó, √Σh², tính từ hệ số lọc: **0.931 / 0.926 / 0.657** ở 500 / 1000 / 2000 SPS. `--check` đối chiếu g với 600 s nhiễu Gaussian đã lọc, lệch dưới 0.2%.
+     - Kết quả: σ_sim = **0.929 / 1.355 / 2.317 µV**. Với σ này, nhiễu trong dải mà mô phỏng cộng vào bằng đúng số đo ở cả ba tốc độ.
+   - **Lý do đổi.** Lý do không phụ thuộc kết quả mô phỏng; tới 11/12 chưa có cấu hình suy giảm nào được chạy.
+     - Nhiễu được cộng trước bộ lọc của bước 7, nên đặc trưng chỉ chịu phần nhiễu trong dải.
+     - Bản nháp 4/12 dùng σ toàn băng. Cách đó chỉ đúng khi nhiễu trắng. Theo B-1, nhiễu ngắn mạch ngoài không trắng: tỉ số trong dải / toàn băng là 0.86 / 0.91 / 0.59 ở 500 / 1000 / 2000 SPS (2000 SPS lấy lần 1 và 3), trong khi nhiễu trắng cho 0.93 / 0.93 / 0.66. Với ngắn mạch nội, phần nhiễu trong dải mà mô hình trắng cộng vào khớp số đo trong ±2%.
+     - Nếu dùng σ toàn băng, mô phỏng sẽ cộng thừa nhiễu trong dải +8% / +2% / +36% (σ trung bình 3 lần; +10% nếu lấy trung vị). Phần thừa lệch không đều giữa các tốc độ, và lớn nhất ở tham chiếu, tức mẫu số của R_slope.
+   - Dữ liệu gốc vốn đã có nhiễu của thiết bị gốc, nên tổng nhiễu trong mô phỏng vẫn cao hơn một bản ghi thật trên board này. Chiều tác động lên R_slope tuỳ chỉ số (với RMS, nhiễu nén độ dốc), nên **không** coi phần này là thận trọng. Bản nháp 4/12 ghi "nghiêng về phía xấu (thận trọng)"; câu đó bỏ.
+   - **Ngắn mạch ngoài**, vì nó gồm PCB, jack và cáp như chuỗi thu thật. Tính theo nhiễu trong dải, ngắn mạch ngoài chỉ cao hơn nội 3–4%, nên lựa chọn này gần như không ảnh hưởng kết quả. (Bản nháp 4/12 ghi hai số lệch nhau 22%; đó là σ toàn băng.)
+   - **Lần đo bất thường.** Lần 2 ở 2000 SPS, ngắn mạch ngoài, có σ toàn băng 4.36 µV, trong khi lần 1 và lần 3 là 2.54 và 2.55 µV. Nhiễu trong dải của lần đó vẫn bình thường (1.538 µV, hai lần kia 1.506 và 1.522), nên cách tính trên không bị ảnh hưởng, và giữ cả 3 lần. Ghi lại để tra cứu: tốc độ mẫu do thiết bị báo ở lần đó là 2001.242 Hz, trong khi 11 lần đo khác ở 2000 SPS đều nằm trong 2001.83–2001.90 Hz.
+   - `--smoke` vẫn dùng σ tạm 1 µV.
 5. **Lượng tử hoá** 24 bit ở gain 6, V_REF = 2.42 V (LSB 48 nV), kèm cắt biên ±V_REF/6. Bước này giữ cho đúng chuỗi thu; ảnh hưởng gần như bằng 0.
 6. **Lịch thu theo rep. Quy ước B:** rep k được thu khi k ∈ {1, 2, 3} hoặc (k ≥ 4 và (k − 4) mod M = 0).
    - Với M = 1 thì thu mọi rep. Với M = 2 thu 4, 6, 8, …; với M = 4 thu 4, 8, 12, …
    - Rep 1–3 bật liên tục để đặt ngưỡng ZC/SSC. Rep 4 nối liền rep 3 nên **không** cắt đầu.
    - **Mỗi rep được thu ngay sau một rep bị bỏ** coi là được đánh thức. Phần dữ liệu trong T_wake đầu tiên bị mất (AFE chưa sẵn sàng), trạng thái bộ lọc IIR đặt về 0 tại điểm bắt đầu có dữ liệu, rồi bỏ thêm T_IIR đầu ra.
    - Định nghĩa thời gian:
-     - T_wake(f_DR) là trung vị đo ở **B-3**, trong chế độ nghỉ được chọn theo §9.
+     - T_wake(f_DR) là trung vị 20 lần đo ở **B-3**. Nghỉ standby (dòng chính): **10.255 / 5.258 / 2.760 ms** ở 500 / 1000 / 2000 SPS. Nghỉ power-down (dòng phụ): **59.171 / 62.166 / 70.159 ms**. Cách chọn chế độ nghỉ xem §9.
      - T_IIR là thời điểm mà sau đó |đáp ứng xung| của bộ lọc 20–450 Hz (hoặc dải đã cắt, xem bước 7) không bao giờ vượt quá 1% đỉnh. Tính từ hệ số lọc, **không** từ dữ liệu.
      - Đã tính (4/12, `butter(4, …, btype="band", output="sos")` như `wsd_features_v3.py`, chạy ở f_DR): **T_IIR = 112.0 ms ở 500 SPS** (dải 20–237.5 Hz), **52.0 ms ở 1000 SPS**, **50.5 ms ở 2000 SPS**. 500 SPS dài gấp đôi vì cận trên 237.5 Hz sát Nyquist, cặp cực ở 238 Hz tắt chậm (hằng số thời gian 34 ms).
      - Rep ngắn nhất trong dữ liệu là 1.20 s (Zenodo) và 2.01 s (WSD). Với T_wake cỡ 10 ms (datasheet), phần bị cắt chiếm tối đa khoảng 10% rep ngắn nhất, nên dự kiến không rep nào bị mất hẳn.
+     - Cập nhật 11/12 theo B-3: T_wake + T_IIR lớn nhất là 122 ms khi nghỉ standby và 171 ms khi nghỉ power-down (đều ở 500 SPS), tức 10% và 14% rep ngắn nhất.
    - Nếu T_wake + T_IIR ≥ độ dài rep, rep đó tính là không thu được và được ghi đếm riêng.
    - Bảng N_on (số rep thu được) theo quy ước B ở §6.
 7. **Lọc nhân quả và trích đặc trưng** bằng code đã khoá của từng dataset:
@@ -119,6 +129,11 @@ Một **chuỗi** là một kênh cơ trong một set. Mọi cấu hình đượ
 8. **Dòng tham chiếu phụ "tham chiếu so với tín hiệu gốc".** Tính đặc trưng trên tín hiệu gốc ở fs gốc (bỏ bước 1–6) để thấy cái giá của chính chuỗi thu hiện tại. Dòng này chỉ báo cáo.
 
 **Cấu hình:** f_DR ∈ {500, 1000, 2000} × M ∈ {1, 2, 4}, tức 9 tổ hợp, gain 6. **Tham chiếu là (2000, M = 1)** sau đúng các bước 1–7.
+
+**Dòng phụ power-down (thêm 11/12):**
+- Ở M = 2 và M = 4, mỗi tốc độ chạy thêm một lần với T_wake của power-down. Tên cấu hình có hậu tố `_pd`, ví dụ `1000_M2_pd`. Tổng cộng có 15 cấu hình, cộng thêm dòng "gốc".
+- Cả hai chế độ dùng chung tín hiệu đã thu ở mỗi f_DR (cùng nhiễu), chỉ khác T_wake.
+- M = 1 không có lần đánh thức nào, nên chế độ nghỉ không ảnh hưởng tới các cấu hình M = 1.
 
 ---
 
@@ -174,6 +189,8 @@ Một **chuỗi** là một kênh cơ trong một set. Mọi cấu hình đượ
 - Báo E_rel và R_slope kèm CI ở M ∈ {1, 2, 4}, đặt cạnh giờ pin toàn hệ đo thật, cùng đường SE_rel và đường dự đoán lý thuyết.
 - Lý do không chấm: phần lớn sai số ở trục này đến từ lấy mẫu con, mà độ lớn của nó lý thuyết đã xác định trước (§7). Mọi biên chọn ra sẽ quyết định kết quả thay cho dữ liệu.
 - Phần đặc thù phần cứng của trục này là **méo do cắt đầu rep** (T_wake + T_IIR), đọc từ R_slope ở M = 2 và M = 4.
+- Báo cả hai chế độ nghỉ (thêm 11/12): standby là dòng chính, power-down là dòng phụ (§3, §9). So sánh hai chế độ cũng chỉ là mô tả.
+- Chế độ nghỉ **không** ảnh hưởng họ H-ACQ-DR và f\*, vì cả hai chỉ dùng M = 1.
 
 **Các ô còn lại trong lưới 3 × 3** chỉ báo cáo mô tả (điểm phụ trên Hình 4).
 
@@ -243,6 +260,14 @@ Agent viết, nhóm sửa trước khi khoá. Với tỉ số, dự đoán cả 
 | E_rel đo thật ở M = 2 và M = 4 | **Cao hơn** mức lý thuyết, khoảng 1.1–1.5 lần | thấp | Phần dư của chuỗi mỏi có tự tương quan, và cắt đầu rep thêm méo |
 | R_slope ở M = 2 và M = 4 (méo do cắt đầu rep) | 0.95–1.05 | thấp | Phần bị cắt ngắn so với rep trung vị khoảng 3 s. Zenodo có rep ngắn tới 1.3 s (P5), nên ở các rep đó ảnh hưởng lớn hơn |
 | Dòng toàn hệ ở M = 2 và M = 4 | Giảm 25–50% so với M = 1, ít hơn tỉ lệ 1 − d_on | thấp | IMU bật liên tục, MCU thức định kỳ đọc FIFO của IMU, và mỗi lần đánh thức tốn thêm điện |
+| R_slope ở M = 2 và M = 4, **dòng phụ power-down** (thêm 11/12: sau khi có B-3, trước khi chạy cấu hình suy giảm nào) | \|R_slope − 1\| của power-down lớn hơn của standby ở cùng f\*, M, chỉ số và dataset, ở **ít nhất 11 trong 20 ô** (5 chỉ số chính × 2 dataset × M ∈ {2, 4}; so ước lượng điểm). Không dự đoán chiều lệch | thấp | Mỗi rep được đánh thức bị cắt đầu T_wake + T_IIR: 114–171 ms với power-down, 53–122 ms với standby, tuỳ f_DR. Rep 1–4 không bị cắt, nên các rep bị cắt lệch một bậc so với 4 rep đầu, và bậc lệch lớn dần theo phần bị cắt |
+
+**Ghi chú 11/12 (trước khi khoá; không sửa dòng nào có từ 4/12, chỉ thêm dòng cuối):**
+- Hai dòng về dòng toàn hệ (ở M = 1, và ở M = 2, M = 4) được viết 2/12, trước khi có số đo B-2 và B-4 (8–10/12).
+- Số đo của hai dòng này đã có trước khi note khoá. Vì vậy hai dòng giữ nguyên câu chữ, không đưa vào lượt nhóm duyệt, và được chấm ở §11.
+- Dòng M = 1 đã biết là sai (§9). Dòng M = 2, M = 4 chỉ chấm được khi có f\*.
+- Dòng "R_slope ở M = 2 và M = 4 (méo do cắt đầu rep)" viết với giả định T_wake cỡ 10 ms. Vì vậy dòng đó chỉ áp cho nghỉ standby. Dòng phụ power-down có dự đoán riêng ở dòng cuối bảng. Trưởng nhóm duyệt dòng này ngày 11/12.
+- Các dòng còn lại chưa bị số liệu nào chạm tới. Số đo B-1 và B-3 là đầu vào của mô phỏng, không phải kết quả.
 
 ---
 
@@ -266,14 +291,14 @@ Không gắn điện cực lên người. Mỗi phép đo lặp 3 lần. CSV tó
 
 | Mã | Đo | Nuôi vào |
 |---|---|---|
-| B-1 | Mẫu thô khi ngắn mạch đầu vào, 60 s, ở 500/1000/2000 SPS × gain 6 và 12. Báo σ toàn băng (cho mô phỏng) và µV rms trong 20–450 Hz (cho Bảng 1). Mốc so sánh (datasheet, nguồn analog 3 V, V_REF 2.42 V, gain 6): 0.9 / 1.3 / 2.2 µV rms ở 500 / 1000 / 2000 SPS; số đo lệch xa mốc này thì kiểm lại bàn đo | §3 bước 4 (chỉ gain 6); Bảng 1 |
+| B-1 | Mẫu thô khi ngắn mạch đầu vào, 60 s, ở 500/1000/2000 SPS × gain 6 và 12. Báo σ toàn băng và µV rms trong dải của §3 bước 7. Mô phỏng dùng số trong dải (sửa 11/12, §3 bước 4); Bảng 1 báo cả hai. Mốc so sánh (datasheet, nguồn analog 3 V, V_REF 2.42 V, gain 6): 0.9 / 1.3 / 2.2 µV rms ở 500 / 1000 / 2000 SPS; số đo lệch xa mốc này thì kiểm lại bàn đo | §3 bước 4 (chỉ gain 6); Bảng 1 |
 | B-2 | Dòng của board ADS1292R ở 3 tốc độ đang chuyển đổi, standby, power-down; tách dòng nền LDO/LED bằng số ở power-down. "Đang chuyển đổi" là trạng thái vận hành thật: RLD bật và MCU đọc SPI theo DRDY (trạng thái 3B của M2) | Mô hình năng lượng; Bảng 1 |
 | B-3 | Thời gian **và điện tích** đánh thức: từ lệnh thoát standby hoặc power-down tới khi mẫu trên tín hiệu thử nội ổn định; tích phân dòng trong khoảng đó; lặp 20 lần. Datasheet (gắn nhãn "datasheet"): 10 ms từ standby hoặc power-down tới DRDY, cộng 260 / 516 / 1028 chu kỳ t_MOD (2.0 / 4.0 / 8.0 ms) cho bộ lọc số ổn định ở 2000 / 1000 / 500 SPS. **Power-down bằng chân PWDN reset toàn bộ thanh ghi**, nên phép đo power-down phải tính cả thời gian và điện tích MCU ghi lại cấu hình qua SPI | §3 bước 6 (T_wake); Q_wake |
-| B-4 | Dòng ESP32-S3, radio tắt: **(a)** thức liên tục phục vụ DRDY ở 3 tốc độ; **(b)** ngủ giữa các rep bị bỏ, có thức định kỳ đọc FIFO của IMU với chu kỳ T_fifo khai trước (đề xuất 0.5 s) | Mô hình năng lượng |
+| B-4 | Dòng ESP32-S3, radio tắt: **(a)** thức liên tục phục vụ DRDY ở 3 tốc độ; **(b)** ngủ giữa các rep bị bỏ, có thức định kỳ đọc FIFO của IMU với chu kỳ T_fifo khai trước (đề xuất 0.5 s; chốt 0.5 s ngày 11/12) | Mô hình năng lượng |
 | B-5 (tuỳ chọn) | Quét sin 8–10 tần số ở 1000 và 2000 SPS, so với \|H(f)\| nhân với đáp ứng lọc RC bước 1b (đo trên board sẽ thấy cả hai) | Hình 2 |
 | B-6 | Dòng IMU ở chế độ dùng để bắt biên rep (gyro 100 Hz, có FIFO). Không có module thì lấy datasheet, gắn nhãn "datasheet", và báo độ nhạy | Mô hình năng lượng |
 
-**Đối chiếu với số đo đã có (M0, M1, M2 của Moi; nhánh `moi_dev`, commit `f3eae87`; đo 19/11–1/12).** Các phép đo này làm cho kế hoạch phần cứng, trước khi có note này, nên chỉ phủ một phần B-1 đến B-6.
+**Đối chiếu với số đo đã có (M0, M1, M2 của Moi; nhánh `moi_dev`, commit `f3eae87`; đo 19/11–1/12).** Các phép đo này làm cho kế hoạch phần cứng, trước khi có note này, nên chỉ phủ một phần B-1 đến B-6. Mục này giữ nguyên tình trạng ngày 4/12; số đo đủ của HW-1 nằm ở mục "Số đo HW-1" ngay sau.
 
 - **Cấu hình trên board** (M1 tầng 1, đọc lại khớp 9/9 thanh ghi):
   - CONFIG1 = 0x04 (2000 SPS); CONFIG2 = 0xA0 (V_REF nội 2.42 V, lead-off tắt);
@@ -313,8 +338,59 @@ Không gắn điện cực lên người. Mỗi phép đo lặp 3 lần. CSV tó
 - **B-5, chưa đo.**
 - **B-6:** có module GY-BMI160, nối HSPI (GPIO 15/6/5/7). Firmware nhánh `sEMG` đọc 100 Hz bằng polling, chưa dùng FIFO. BMI160 có FIFO phần cứng 1024 byte, nên phép đo B-6 và chế độ (b) của B-4 cần firmware bật FIFO trước.
 
+**Số đo HW-1 (thêm 11/12).**
+- Moi và Bình đo 8–10/12. Nguồn: nhánh `moi_dev`, commit `848e9ac`.
+- CSV chép nguyên vào `data/bench_hw1/` trên nhánh `tri`. File thô nằm ngoài git (`data/bench_hw1/*_raw/`, `evaluation/hw1_b1/runs/`) và **chưa có đường dẫn Drive**.
+- Mọi phép đo dùng PPK2 ở 3.30 V, radio tắt, không gắn điện cực lên người.
+
+- **B-1** (`B1_noise_summary.csv`, `B1_noise_detail.csv`). Đo 60 s × 3 lần, ngắn mạch ngoài (chập LA + RA + RL) và ngắn mạch nội, CPU 240 MHz, máy tính chạy pin. Số dưới đây ở gain 6, đơn vị µV rms:
+
+  | | 500 SPS | 1000 SPS | 2000 SPS |
+  |---|---|---|---|
+  | Toàn băng, ngắn mạch ngoài | 1.006 | 1.385 | 3.150 (từng lần: 2.54 / 4.36 / 2.55) |
+  | Toàn băng, ngắn mạch nội | 0.911 | 1.289 | 2.190 |
+  | Trong dải, ngắn mạch ngoài (**mô phỏng dùng**) | 0.865 | 1.255 | 1.522 |
+  | Trong dải, ngắn mạch nội | 0.832 | 1.217 | 1.473 |
+  | Datasheet (toàn băng) | 0.9 | 1.3 | 2.2 |
+
+  - Ngắn mạch nội khớp datasheet trong ±2%, nên bàn đo đạt mốc kiểm.
+  - Không lần đo nào bị loại; lần 2 ở 2000 SPS xem §3 bước 4.
+- **B-2** (`docs/B2_AFE_Current_Report.md` trên `moi_dev`). PPK2 cấp vào VCC của board, đo 3 lần × 30 s. Dòng của cả board ADS1292R:
+  - power-down 4.9315 mA, standby 5.0103 mA;
+  - đang chuyển đổi (3B): 5.1586 / 5.2083 / 5.3042 mA ở 500 / 1000 / 2000 SPS.
+
+  **File `data/bench_hw1/B2_afe_current.csv` mà báo cáo trích chưa có trong repo.** File không bị `.gitignore` chặn, chỉ chưa được thêm vào. Số ở đây chép từ báo cáo; phải thay bằng file trước khi chạy mô hình năng lượng.
+- **B-3** (`B3_wake.csv`, `B3_wake_summary.csv`). Tín hiệu thử nội một chiều, RLD tắt trong lúc standby, đo 20 lần.
+  - T_wake trung vị như §3 bước 6.
+  - Q_wake vượt dòng nghỉ: standby 0.25–0.94 µC, power-down 17.7–29.0 µC.
+  - Power-down hồi phục cùng một kiểu ở cả ba tốc độ: đường trung bình chạm biên ±2% ở 57–59 ms.
+  - **Limitations:** trên người, mạch RLD phải ổn định lại qua trở kháng điện cực, nên T_wake thật có thể dài hơn số đo trên bàn.
+- **B-4** (`B4_mcu_current.csv`). ESP32-S3 được cấp nguồn riêng, đo 3 lần × 30 s.
+  - **CPU 80 MHz** theo quy tắc ở dưới.
+  - Đang thu: 28.366 / 30.652 / 32.552 mA ở 500 / 1000 / 2000 SPS.
+  - Ngủ có thức đọc FIFO của IMU mỗi T_fifo = 0.5 s: 6.011 mA.
+- **B-6** (`B6_imu_current.csv`).
+  - Module GY-BMI160 đo được 9.233 mA, vì đèn LED nguồn hỏng và rò khoảng 8.3 mA.
+  - Mô hình pin dùng số datasheet **0.9 mA** (gyro 100 Hz), gắn nhãn "datasheet", và báo độ nhạy trong khoảng 0–1.8 mA.
+  - FIFO đã chạy thật trên module: B6TEST 10/10, SLEEPTEST 5/5.
+- **B-5:** chưa đo. Đây là phép đo tuỳ chọn; đã có script.
+
+**Cổng điện 5% (§5): tính 11/12, đã biết trước khi khoá.** Lấy B-2 cộng B-4, ở M = 1 và 80 MHz:
+
+| | Cả board | Đã trừ dòng nền power-down |
+|---|---|---|
+| 2000 SPS | 37.856 mA | 32.925 mA |
+| 1000 SPS | 35.860 mA (giảm **5.27%**) | 30.929 mA (giảm **6.06%**) |
+| 500 SPS | 33.525 mA (giảm **11.44%**) | 28.593 mA (giảm **13.16%**) |
+
+- Cả hai lớp đều đạt ở 1000 và 500 SPS. Nếu cộng IMU 0.9 mA vào cả hai phía (cách tính trong báo cáo của Bình), mức giảm là 5.15% và 11.18% ở lớp board, vẫn đạt. Vì vậy §5 không cần nói rõ lớp nào.
+- Ở 1000 SPS, lớp board, phần vượt ngưỡng là 0.10 mA, cỡ 1.5 lần sai số chuẩn của hiệu hai số đo B-4. Quy tắc chấm trên giá trị trung bình nên vẫn đạt, nhưng bài phải báo khoảng dư này.
+- Hệ quả: f\* chỉ còn phụ thuộc vào H-ACQ-DR. Dự đoán ở §7 ("giảm dưới 5%, nên f\* = 2000") sai, và được chấm ở §11.
+- Các số trên là tính tay từ báo cáo B-2 và `B4_mcu_current.csv`. `preprocessing/hw1_energy_model.py` (§10) sẽ tính lại khi `B2_afe_current.csv` vào repo.
+
 **Quy tắc chọn trước (chỉ theo số đo trên bàn, không theo mô phỏng):**
 - **Tần số CPU:** thấp nhất trong {80, 160, 240} MHz mà ở 2000 SPS không mất mẫu nào trong 10 phút (kiểm bằng bộ đếm mẫu). Dùng tần số này cho mọi cấu hình.
+  - Kết quả (Bình, 9/12): **80 MHz đạt**. DROPTEST 600 s ở 2000 SPS cho 1 200 000 mẫu, không mất mẫu nào.
 - **Chế độ nghỉ của AFE:** chọn giữa standby và power-down theo năng lượng nhỏ hơn trên mỗi rep bị bỏ:
 
   ```
@@ -322,6 +398,14 @@ Không gắn điện cực lên người. Mỗi phép đo lặp 3 lần. CSV tó
   ```
 
   tính ở T_rep trung vị của từng dataset (WSD 3.01 s, Zenodo 2.87 s).
+
+  **Sửa 11/12.** Sửa sau khi có B-2 và B-3, trước khi khoá, và trước khi chạy cấu hình suy giảm nào.
+  - **Áp đúng công thức trên:** dùng I_nghỉ từ B-2, Q_wake vượt dòng nghỉ từ B-3, và T_rep = 3.01 s. Power-down tốn ít hơn standby 0.21–0.22 mC mỗi rep bị bỏ (khoảng 1.4%), ở cả ba tốc độ. **Theo quy tắc, power-down thắng.**
+  - **Lập luận MCU không đổi kết quả.** Báo cáo của Bình chọn standby với lý do MCU phải thức chờ 60–100 ms khi đánh thức từ power-down. Lập luận này không đổi kết quả trên, vì mô hình năng lượng ở dưới đã tính trọn rep được đánh thức là "bật", kể cả dòng MCU. Mô phỏng cũng đánh thức đúng lúc rep bắt đầu, nên thời gian chờ nằm trong rep đó và đã được tính.
+  - **Vì sao quy tắc chưa đủ.** Quy tắc được viết khi còn tin T_wake của hai chế độ đều khoảng 10 ms (datasheet), nên năng lượng là thứ duy nhất phân biệt chúng. B-3 cho thấy power-down làm mất đầu mỗi rep được đánh thức lâu gấp 6–25 lần (59–70 ms so với 2.8–10.3 ms). Trong khi đó, phần điện tiết kiệm chỉ làm dòng trung bình toàn hệ đổi dưới 0.5% (lớn nhất 0.38%, ở Zenodo, M = 4, lớp chip). Quy tắc không tính tới cái giá mất dữ liệu này.
+  - **Quyết định (trưởng nhóm, 11/12): standby là chế độ nghỉ chính.** Đây là **đổi quy tắc**, không phải kết quả của quy tắc.
+  - Power-down được chạy làm dòng phụ ở M = 2 và M = 4 (§3), và cả hai chế độ được báo ở RQ2. Vì vậy lựa chọn này không che kết quả nào.
+  - Chế độ nghỉ không ảnh hưởng H-ACQ-DR và f\* (§5).
 
 **Mô hình năng lượng, báo hai lớp:**
 
@@ -333,6 +417,11 @@ Giờ pin = 500 mAh / I_sys,tb
 ```
 
 - d_on và n_wake tính theo N trung vị của từng dataset (WSD 19, Zenodo 55), theo quy ước B.
+  - Kết quả (11/12): WSD có d_on = 0.579 ở M = 2 và 0.368 ở M = 4; Zenodo có 0.527 và 0.291.
+  - Bảng 5b trong báo cáo của Bình dùng 0.59 và 0.39 cho WSD. Đó là trung vị d_on qua các chuỗi (§6e), không phải d_on ở N trung vị. Mô hình dùng số theo dòng trên.
+- Q_wake là điện tích vượt dòng nghỉ trong cửa sổ đánh thức (B-3, cột `q_wake_above_rest_mean_uc`), lấy theo chế độ nghỉ của từng dòng.
+  - Cửa sổ này nằm trong rep được đánh thức, vốn đã tính là "bật", nên phần này hơi thừa.
+  - Phần thừa nhỏ: lớn nhất 29 µC, chưa tới 0.03% điện tích của một rep.
 - Báo kèm giới hạn khi N → ∞.
 - Số của cả board và số đã trừ dòng nền được báo riêng.
 
@@ -346,10 +435,16 @@ Giờ pin = 500 mAh / I_sys,tb
   - `data/results/hw1_acq_summary.csv`: R_slope, E_rel, Δρ_dir kèm CI, và trạng thái tương đương.
   - `data/results/hw1_acq_theory.csv`: đường lý thuyết.
   - `data/bench_hw1/*.csv`: số đo trên bàn.
+  - `preprocessing/hw1_energy_model.py` → `data/results/hw1_energy.csv` (thêm 11/12; chưa viết, chờ `B2_afe_current.csv`). File này chứa cổng điện 5%, so sánh chế độ nghỉ, và dòng trung bình cùng giờ pin theo f_DR × M, cho hai lớp (cả board và đã trừ nền) và hai chế độ nghỉ.
 - Script dừng nếu file kết quả đã tồn tại. Chế độ chạy đầy đủ còn dừng nếu dòng TRẠNG THÁI của note chưa là KHOÁ.
-- Định dạng file đo bàn mà script đọc:
-  - `data/bench_hw1/B1_noise.csv`: cột `fdr_sps, gain, sigma_uV` (σ toàn băng quy về đầu vào, trung bình 3 lần).
-  - `data/bench_hw1/B3_wake.csv`: cột `fdr_sps, rest_mode, t_wake_ms` (trung vị 20 lần; `rest_mode` là `standby` hoặc `power-down`).
+- Định dạng file đo bàn mà script đọc (sửa 11/12):
+  - `data/bench_hw1/B1_noise_summary.csv`, các cột `mode, fdr_sps, gain, n_repeats, bp_band_hz, rms_bandpass_mean_uv`.
+    - Script lấy các hàng `mode = ext` và `gain = 6`.
+    - Script kiểm `n_repeats = 3`, và kiểm `bp_band_hz` trùng dải của §3 bước 7.
+    - Script đặt σ_sim = `rms_bandpass_mean_uv` / g(f_DR) (§3 bước 4).
+    - Bản nháp 4/12 đọc `B1_noise.csv` (σ toàn băng); file đó vẫn giữ trong repo nhưng script không dùng.
+  - `data/bench_hw1/B3_wake.csv`, các cột `fdr_sps, rest_mode, t_wake_ms` (trung vị 20 lần). Script dùng cả `standby` (dòng chính) và `power-down` (dòng phụ); bỏ tham số `--rest-mode`.
+  - Lệnh chạy đầy đủ: `python preprocessing/hw1_acq_sim.py --noise-csv data/bench_hw1/B1_noise_summary.csv --twake-csv data/bench_hw1/B3_wake.csv`.
 - Nếu phải sửa bộ trích đặc trưng để nhận fs, ghi rõ commit, và kết quả kiểm bit-identical trên golden vectors ở fs gốc. (4/12: không phải sửa, xem §3 bước 7.)
 
 **Đã chốt (4/12):**
@@ -358,10 +453,25 @@ Giờ pin = 500 mAh / I_sys,tb
 - C_FILTER = 47 nF theo file thiết kế board v4; giữ §3 bước 1b.
 - Có module IMU: GY-BMI160. Firmware còn phải bật FIFO (§9, B-6).
 
-**Còn mở, phải chốt trước CN 6/12:**
+**Còn mở, phải chốt trước CN 6/12** (tình trạng 4/12; cập nhật ở mục ngay sau):
 - σ cho §3 bước 4 lấy từ ngắn mạch nội hay ngoài. Đây là quyết định của nhóm. Agent đề xuất ngắn mạch ngoài, vì nó gồm PCB, jack và cáp như chuỗi thu thật, và nghiêng về phía thận trọng.
 - T_fifo.
 - Nhóm duyệt bảng dự đoán ở §7.
+
+**Đã chốt (11/12):**
+- σ tính theo nhiễu trong dải khi ngắn mạch ngoài: 0.929 / 1.355 / 2.317 µV (§3 bước 4). Giữ cả 3 lần đo của B-1.
+- Standby là chế độ nghỉ chính, power-down là dòng phụ ở M = 2 và M = 4 (§9, đổi quy tắc).
+- CPU 80 MHz (§9). I_IMU = 0.9 mA, theo datasheet (B-6).
+- Cổng điện 5% đạt ở 1000 và 500 SPS (§9).
+- T_fifo = 0.5 s, đúng giá trị B-4 đã đo.
+- Dự đoán cho dòng phụ power-down: dòng cuối bảng §7.
+
+**Còn mở, phải chốt trước khi khoá:**
+- Nhóm duyệt bảng dự đoán ở §7, trừ hai dòng về dòng toàn hệ (xem ghi chú dưới bảng).
+
+**Việc còn treo, không chặn việc khoá** (không đụng tới mô phỏng):
+- Moi đưa `data/bench_hw1/B2_afe_current.csv` vào repo. Sau đó mới viết `hw1_energy_model.py`.
+- Ghi đường dẫn Drive của file thô B-1 đến B-6 vào biên bản đo.
 
 ---
 

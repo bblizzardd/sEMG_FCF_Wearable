@@ -15,25 +15,31 @@ Ba chế độ
         (c) hệ số lọc ở 1000 Hz trùng bit với `wsd_features_v3._SOS`;
         (d) WSD: lọc + 54 đại lượng trên golden vectors khớp BIT-IDENTICAL;
         (e) Zenodo: phân đoạn + đặc trưng chế độ v2b (filtfilt) khớp v2b, sai lệch
-            tương đối ≤ 1e-9 (H-ZMVC §5a), trên 3 set đầu.
+            tương đối ≤ 1e-9 (H-ZMVC §5a), trên 3 set đầu;
+        (f) hệ số khuếch đại nhiễu trắng g(f_DR) = √Σh² của bộ lọc bước 7 khớp
+            độ lệch chuẩn đo được khi lọc nhiễu Gaussian thật (§3 bước 4).
 
   python hw1_acq_sim.py --smoke
-      --check, rồi chạy trọn chuỗi 10 cấu hình (9 lưới + "gốc") trên 1 trial mỗi
-      dataset với σ tạm 1 µV và T_wake tạm 10 ms (datasheet). Chạy thử đường
-      thống kê/bootstrap nhưng KHÔNG in độ dốc, R, E hay RMSE, KHÔNG ghi file.
+      --check, rồi chạy trọn chuỗi 16 cấu hình ("gốc", lưới 3 × 3 nghỉ standby, và
+      6 cấu hình M = 2, 4 nghỉ power-down) trên 1 trial mỗi dataset với σ tạm 1 µV
+      và T_wake tạm 10 ms (datasheet). Chạy thử đường thống kê/bootstrap nhưng
+      KHÔNG in độ dốc, R, E hay RMSE, KHÔNG ghi file.
 
-  python hw1_acq_sim.py --noise-csv data/bench_hw1/B1_noise.csv \\
-                        --twake-csv data/bench_hw1/B3_wake.csv --rest-mode standby
+  python hw1_acq_sim.py --noise-csv data/bench_hw1/B1_noise_summary.csv \\
+                        --twake-csv data/bench_hw1/B3_wake.csv
       Chạy đầy đủ. Chỉ chạy được khi note đã KHOÁ (dòng TRẠNG THÁI). Dừng nếu
       bất kỳ file kết quả nào đã tồn tại.
 
 Định dạng file đo bàn (đơn vị ghi trong tên cột)
 -----------------------------------------------
-  B1_noise.csv : fdr_sps, gain, sigma_uV
-                 σ toàn băng của mẫu thô khi ngắn mạch đầu vào, quy về đầu vào,
-                 trung bình 3 lần đo. Script dùng các hàng gain = 6.
+  B1_noise_summary.csv : mode, fdr_sps, gain, n_repeats, bp_band_hz, rms_bandpass_mean_uv, …
+                 µV rms trong dải của bước 7, quy về đầu vào, trung bình 3 lần đo.
+                 Script dùng các hàng mode = ext, gain = 6, và đặt
+                 σ_sim = rms_bandpass_mean_uv / g(f_DR) (§3 bước 4, sửa 11/12).
   B3_wake.csv  : fdr_sps, rest_mode, t_wake_ms
-                 trung vị 20 lần; rest_mode ∈ {standby, power-down}.
+                 trung vị 20 lần; rest_mode ∈ {standby, power-down}. Script dùng cả
+                 hai: standby cho lưới chính, power-down cho dòng phụ ở M = 2, 4.
+                 Cấu hình dòng phụ có hậu tố "_pd" (ví dụ 1000_M2_pd).
 
 Ghi chú cài đặt
 ---------------
@@ -94,6 +100,11 @@ R_EFF = 1.0 / (2 * np.pi * 8400.0 * 4.7e-9)   # datasheet: 8.4 kHz với 4.7 nF
 T_IIR_NOTE_MS = {500: 112.0, 1000: 52.0, 2000: 50.5}
 T_WAKE_SMOKE_S = 0.010            # datasheet, chỉ dùng cho --smoke
 SIGMA_SMOKE_V = 1e-6              # §3 bước 4, chỉ dùng cho --smoke
+NOISE_MODE = "ext"                # §3 bước 4: ngắn mạch ngoài
+NOISE_REPEATS = 3                 # §9: mỗi phép đo lặp 3 lần
+REST_PRIMARY = "standby"          # §9, sửa 11/12: dòng chính
+REST_SECONDARY = "power-down"     # §9, sửa 11/12: dòng phụ, chỉ ở M ≥ 2
+MS_SECONDARY = (2, 4)             # M = 1 không có lần đánh thức nào
 
 PRIMARY = ["MDF_mean", "MNF_mean", "ZC_mean", "SSC_mean", "RMS_mean"]
 SECONDARY = ["FL1_mean", "FInsm5_mean"]
@@ -155,6 +166,20 @@ def t_iir_samples(fs):
     x[0] = 1.0
     h = np.abs(sosfilt(sos_for(fs), x))
     return int(np.nonzero(h > 0.01 * h.max())[0][-1] + 1)
+
+
+def white_gain(fs):
+    """§3 bước 4: độ lệch chuẩn đầu ra / đầu vào khi lọc nhiễu trắng, √Σh²."""
+    x = np.zeros(int(10 * fs))
+    x[0] = 1.0
+    return float(np.sqrt(np.sum(sosfilt(sos_for(fs), x) ** 2)))
+
+
+def cfg_name(cfg):
+    """("orig",) → "orig"; (f, M) → "f_MM"; (f, M, "pd") → "f_MM_pd"."""
+    if cfg == ("orig",):
+        return "orig"
+    return f"{cfg[0]}_M{cfg[1]}" + ("_pd" if len(cfg) == 3 else "")
 
 
 def rc_ba(c_filter_nf):
@@ -268,9 +293,12 @@ def run_schedule(y, fdr, segs, m, n_wake, n_iir, sos):
 
 
 def simulate_chain(x_native, fs_native, unit_to_v, segs_native, sigma_by_fdr,
-                   t_wake_by_fdr, rc, seed_key):
+                   t_wake_by_mode, rc, seed_key):
     """
-    Một chuỗi qua 10 cấu hình: ("orig",) và (f_DR, M) cho lưới 3 × 3.
+    Một chuỗi qua 16 cấu hình: ("orig",); (f_DR, M) cho lưới 3 × 3 nghỉ standby;
+    (f_DR, M, "pd") cho M = 2, 4 nghỉ power-down. Cả hai chế độ nghỉ dùng chung
+    một tín hiệu đã thu ở mỗi f_DR (cùng nhiễu), chỉ khác T_wake.
+    t_wake_by_mode: {rest_mode: {f_DR: giây}}.
     Trả về dict cfg → DataFrame đặc trưng, và dict cfg → số rep bị mất.
     """
     feats, lost = {}, {}
@@ -289,11 +317,15 @@ def simulate_chain(x_native, fs_native, unit_to_v, segs_native, sigma_by_fdr,
         y = acquire(y_grid, fdr, sigma_by_fdr[fdr], rng)
         segs = map_segs(segs_native, fs_native, fdr, len(y))
         sos = sos_for(fdr)
-        n_wake = int(np.ceil(t_wake_by_fdr[fdr] * fdr))
         n_iir = t_iir_samples(fdr)
+        n_wake = int(np.ceil(t_wake_by_mode[REST_PRIMARY][fdr] * fdr))
         for m in MS:
             feats[(fdr, m)], lost[(fdr, m)] = run_schedule(y, fdr, segs, m, n_wake,
                                                            n_iir, sos)
+        n_wake_pd = int(np.ceil(t_wake_by_mode[REST_SECONDARY][fdr] * fdr))
+        for m in MS_SECONDARY:
+            key = (fdr, m, "pd")
+            feats[key], lost[key] = run_schedule(y, fdr, segs, m, n_wake_pd, n_iir, sos)
     return feats, lost
 
 
@@ -412,11 +444,24 @@ def check_golden():
           f"3 trial × 6 cơ)")
 
 
+def check_white_gain():
+    """(f) g(f_DR) từ hệ số lọc khớp std khi lọc 600 s nhiễu Gaussian (bỏ T_IIR đầu)."""
+    rng = np.random.default_rng(SEED)
+    for fdr in FDRS:
+        g = white_gain(fdr)
+        y = sosfilt(sos_for(fdr), rng.standard_normal(600 * fdr))[t_iir_samples(fdr):]
+        emp = float(np.std(y))
+        assert abs(emp / g - 1) < 0.01, (fdr, g, emp)
+        print(f"  Nhiễu trắng qua lọc bước 7, {fdr:4d} SPS: g = {g:.4f} "
+              f"(mô phỏng 600 s: {emp:.4f})")
+
+
 def run_checks(n_zenodo=3):
     print("── KIỂM TRA (không dùng cấu hình suy giảm) ──")
     check_sinc3()
     check_tiir()
     check_sos()
+    check_white_gain()
     check_golden()
     an = zenodo_sets()
     keys = an[["subject", "trial"]].drop_duplicates().head(n_zenodo)
@@ -455,7 +500,7 @@ def chain_rows(ds, chain_id, subject, n_total, analysis_reps, feats, lost):
             x = df.set_index("rep_idx")[c].reindex(reps).dropna()
             k = x.index.values.astype(float)
             row = dict(dataset=ds, chain=chain_id, subject=subject, index=c,
-                       cfg="orig" if cfg == ("orig",) else f"{cfg[0]}_M{cfg[1]}",
+                       cfg=cfg_name(cfg),
                        n_total=n_total, n_on=len(x), n_lost=lost[cfg],
                        ref_excluded=ref_bad, s0_flag=False,
                        s=np.nan, se=np.nan, rho=np.nan, s2=np.nan, sxx=np.nan)
@@ -580,7 +625,7 @@ def hz_bias(feat_store):
                 if parts else np.array([])
             if len(d):
                 q1, q2, q3 = np.percentile(d, [25, 50, 75])
-                rows.append(dict(dataset=ds, cfg=f"{cfg[0]}_M{cfg[1]}", index=c,
+                rows.append(dict(dataset=ds, cfg=cfg_name(cfg), index=c,
                                  hz_abs_median=q2, hz_abs_q1=q1, hz_abs_q3=q3, n_reps=len(d)))
     return pd.DataFrame(rows)
 
@@ -596,16 +641,37 @@ def note_locked():
     return False
 
 
-def load_bench(noise_csv, twake_csv, rest_mode):
-    nz = pd.read_csv(noise_csv)
-    nz = nz[nz["gain"] == GAIN]
-    sigma = {int(r.fdr_sps): float(r.sigma_uV) * 1e-6 for r in nz.itertuples()}
-    tw = pd.read_csv(twake_csv)
-    tw = tw[tw["rest_mode"] == rest_mode]
-    twake = {int(r.fdr_sps): float(r.t_wake_ms) * 1e-3 for r in tw.itertuples()}
+def load_bench(noise_csv, twake_csv):
+    """
+    §3 bước 4 (sửa 11/12): σ_sim(f_DR) = nhiễu trong dải đo ở B-1 / g(f_DR), để
+    nhiễu trong dải mà mô phỏng cộng vào bằng đúng số đo, dù phổ nhiễu thật
+    không trắng. §3 bước 6: T_wake của cả hai chế độ nghỉ.
+    """
+    nz = pd.read_csv(noise_csv, dtype={"bp_band_hz": str})
+    nz = nz[(nz["mode"] == NOISE_MODE) & (nz["gain"] == GAIN)]
+    sigma = {}
+    print(f"  B-1 ({NOISE_MODE}, gain {GAIN}): σ_sim = nhiễu trong dải / g")
     for fdr in FDRS:
-        assert fdr in sigma, f"B-1 thiếu σ ở {fdr} SPS, gain {GAIN}"
-        assert fdr in twake, f"B-3 thiếu T_wake ở {fdr} SPS, chế độ {rest_mode}"
+        r = nz[nz["fdr_sps"] == fdr]
+        assert len(r) == 1, f"B-1 cần đúng 1 hàng ở {fdr} SPS, {NOISE_MODE}, gain {GAIN}"
+        r = r.iloc[0]
+        assert int(r["n_repeats"]) == NOISE_REPEATS, (fdr, r["n_repeats"])
+        assert r["bp_band_hz"] == f"{BAND_LO:g}-{band_hi(fdr):.1f}", \
+            f"B-1 ở {fdr} SPS đo trong dải {r['bp_band_hz']}, không phải dải của bước 7"
+        g = white_gain(fdr)
+        sigma[fdr] = float(r["rms_bandpass_mean_uv"]) / g * 1e-6
+        print(f"    {fdr:4d} SPS: trong dải {r['rms_bandpass_mean_uv']:.4f} µV "
+              f"({r['bp_band_hz']} Hz) / g {g:.4f} = σ_sim {sigma[fdr] * 1e6:.4f} µV "
+              f"(σ toàn băng đo được {r['sigma_fullband_mean_uv']:.4f}, không dùng)")
+    tw = pd.read_csv(twake_csv)
+    twake = {}
+    for mode in (REST_PRIMARY, REST_SECONDARY):
+        t = tw[tw["rest_mode"] == mode]
+        twake[mode] = {int(r.fdr_sps): float(r.t_wake_ms) * 1e-3 for r in t.itertuples()}
+        for fdr in FDRS:
+            assert fdr in twake[mode], f"B-3 thiếu T_wake ở {fdr} SPS, chế độ {mode}"
+        print(f"  B-3 T_wake {mode:10s}: " + ", ".join(
+            f"{fdr} SPS {twake[mode][fdr] * 1e3:.3f} ms" for fdr in FDRS))
     return sigma, twake
 
 
@@ -680,7 +746,8 @@ def smoke_report(chains, theory, feat_store):
     """Chỉ in thông tin cấu trúc. KHÔNG in độ dốc, R, E, RMSE."""
     print("\n── SMOKE: kiểm cấu trúc (không in độ dốc, R, E, RMSE) ──")
     cfgs = sorted(chains.cfg.unique())
-    assert len(cfgs) == 10, cfgs
+    n_grid = len(FDRS) * len(MS) + len(FDRS) * len(MS_SECONDARY)     # 9 + 6
+    assert len(cfgs) == 1 + n_grid, cfgs
     for ds, g in chains.groupby("dataset"):
         one = g[g["index"] == INDICES[0]]
         print(f"  {ds}: {g.chain.nunique()} chuỗi × {len(cfgs)} cấu hình × {len(INDICES)} chỉ số "
@@ -693,7 +760,7 @@ def smoke_report(chains, theory, feat_store):
         assert np.isfinite(ok["s"]).all(), "có độ dốc không hữu hạn"
     summ = summarize(chains, theory, n_boot=200)
     grid = summ[~summ.cfg.str.startswith("theory")]
-    assert len(grid) == len(INDICES) * 9 * chains.dataset.nunique(), len(grid)
+    assert len(grid) == len(INDICES) * n_grid * chains.dataset.nunique(), len(grid)
     assert np.isfinite(grid[["R_slope", "R_lo", "R_hi", "E_rel", "E_lo", "E_hi"]]
                        .values.astype(float)).all(), "thống kê có giá trị không hữu hạn"
     hz = hz_bias(feat_store)
@@ -727,6 +794,8 @@ def full_report(chains, summ, hz):
         print("  DR500 : KHÔNG KIỂM (DR1000 không đạt); ước lượng và CI vẫn in ở trên, "
               "không gắn phán quyết")
     print("  f* cần thêm cổng điện ≥ 5% từ B-2 + B-4 (§5) — xử lý ở bước ghép số đo bàn.")
+    print("  RQ2 (mô tả, không phán quyết): các hàng M2, M4 (nghỉ standby, dòng chính) và "
+          "M2_pd, M4_pd (nghỉ power-down, dòng phụ) nằm trong file tóm tắt.")
 
 
 def main():
@@ -736,7 +805,6 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--noise-csv")
     ap.add_argument("--twake-csv")
-    ap.add_argument("--rest-mode", choices=["standby", "power-down"])
     ap.add_argument("--c-filter-nf", type=float, default=47.0,
                     help="tụ C_FILTER trên board (nF); 0 = bỏ §3 bước 1b")
     a = ap.parse_args()
@@ -750,7 +818,8 @@ def main():
     if a.smoke:
         run_checks(n_zenodo=1)
         sigma = {f: SIGMA_SMOKE_V for f in FDRS}
-        twake = {f: T_WAKE_SMOKE_S for f in FDRS}
+        twake = {mode: {f: T_WAKE_SMOKE_S for f in FDRS}
+                 for mode in (REST_PRIMARY, REST_SECONDARY)}
         chains, theory, store = run("smoke", sigma, twake, a.c_filter_nf, n_boot=200)
         smoke_report(chains, theory, store)
         return 0
@@ -761,9 +830,9 @@ def main():
     for p in (OUT_CHAINS, OUT_SUMMARY, OUT_THEORY):
         if os.path.exists(p):
             raise FileExistsError(f"DỪNG: {p} đã tồn tại. Không ghi đè.")
-    if not (a.noise_csv and a.twake_csv and a.rest_mode):
-        raise SystemExit("Cần --noise-csv (B-1), --twake-csv (B-3) và --rest-mode.")
-    sigma, twake = load_bench(a.noise_csv, a.twake_csv, a.rest_mode)
+    if not (a.noise_csv and a.twake_csv):
+        raise SystemExit("Cần --noise-csv (B-1, file tóm tắt) và --twake-csv (B-3).")
+    sigma, twake = load_bench(a.noise_csv, a.twake_csv)
     run_checks()
     chains, theory, store = run("full", sigma, twake, a.c_filter_nf, n_boot=N_BOOT)
     summ = summarize(chains, theory, n_boot=N_BOOT)

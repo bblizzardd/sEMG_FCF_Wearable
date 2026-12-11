@@ -3,3 +3,6 @@
 # trên Linux/macOS dù dữ liệu không đổi.
 data/processed/** -text
 data/results/** -text
+# Số đo trên bàn (HW-1): giữ nguyên từng byte như nhánh đo (moi_dev), để blob
+# trùng hash với nguồn và hai nhánh merge không vấp khác biệt CRLF/LF.
+data/bench_hw1/** -text
