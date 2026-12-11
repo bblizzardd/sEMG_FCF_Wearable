@@ -626,3 +626,57 @@ Kiểu sai lặp lại: hai lần đánh giá thấp méo của chuỗi thu vớ
 | Zenodo SSC | f ≤ 1/3, "chủ yếu không do Sinc3"; R_ideal ≤ 0.80 | thấp | Ở 1000 SPS, với nội dung tới 450 Hz, gần như mẫu nào cũng đổi dấu độ dốc, nên số đếm bão hoà và kém nhạy với dịch phổ. Bỏ Sinc3 giữ lại nhiều tần cao hơn, nên bão hoà không giảm. Ủng hộ: ở 2000 SPS, SSC không bị nén so với tín hiệu gốc (1.04, §11.3) |
 | Zenodo ZC | 1/3 < f < 2/3, "cả hai" | thấp | ZC nhạy với phần sụt gần 450 Hz (ở 2000 SPS đã lệch 16% so với gốc, §11.3), và cũng bỏ sót khi hai lần qua 0 nằm trong cùng 1 ms |
 | WSD ZC, SSC | f ≥ 2/3, "chủ yếu do Sinc3" | thấp | WSD ít nội dung tần cao: ở 1000 SPS với Sinc3, SSC chỉ lệch tới 0.96, so với 0.65 ở Zenodo. Vì vậy số đếm ít bão hoà, và phần hụt còn lại chủ yếu do Sinc3 |
+
+### §11.8 Chẩn đoán lọc lý tưởng: kết quả
+
+- **Lần chạy:** 2026-12-11, sau commit `b5ac48c` (commit đó chứa §11.7 đã duyệt và script). Lệnh: `python preprocessing/hw1_acq_diag_ideal.py --noise-csv data/bench_hw1/B1_noise_summary.csv --twake-csv data/bench_hw1/B3_wake.csv`. Phần chạy chuỗi mất 401 s.
+- **Kiểm tra:**
+  - FIR lý tưởng lệch ≤ 0.0002 dB trong 20–450 Hz; ≤ −31.9 dB từ 500 Hz; ≤ −88.7 dB từ 520 Hz.
+  - 2000_M1 và 1000_M1 tính lại trùng bit với `hw1_acq_chains.csv` (17 234 hàng × s, SE, ρ).
+  - R_slope và CI của 1000_M1 trong file chẩn đoán trùng hẳn `hw1_acq_summary.csv`, vì bootstrap cùng seed.
+  - `frac_s0` = 0 ở mọi ô của `1000_ideal`.
+- **Đính chính câu chữ ở §11.7:** §11.7 ghi "≤ −32 dB từ 500 Hz"; số đúng là ≤ −31.9 dB (làm tròn sai chiều). Thiết kế không đổi, và từ 520 Hz vẫn ≤ −88.7 dB như đã ghi.
+- **Cột `equiv_state`** trong `hw1_acq_diag_ideal_summary.csv` có giá trị ở hàng `1000_ideal` vì hàm tính chạy máy móc. Theo §11.7, không gắn trạng thái tương đương nào; cột này không được dùng.
+- **File kết quả:** `data/results/hw1_acq_diag_ideal_chains.csv`, `hw1_acq_diag_ideal_summary.csv`, `hw1_acq_diag_ideal_decomp.csv`.
+
+R_slope so với (2000, M = 1); f = (R_ideal − R_sinc3) / (1 − R_sinc3). Cột Δρ_dir của `1000_ideal` chỉ báo cáo, không khai trước và không đọc.
+
+| Ô | R_sinc3 (§11.2) | R_ideal [CI 95%] | f | Đọc theo §11.7 | Δρ_dir `1000_ideal` |
+|---|---|---|---|---|---|
+| WSD MDF | 0.923 | 1.026 [1.022, 1.030] | +1.34 | chủ yếu do Sinc3 | +0.001 |
+| WSD MNF | 0.933 | 1.027 [1.024, 1.031] | +1.41 | chủ yếu do Sinc3 | −0.001 |
+| WSD ZC | 0.920 | 0.987 [0.980, 0.995] | +0.84 | chủ yếu do Sinc3 | −0.002 |
+| WSD SSC | 0.960 | 0.929 [0.905, 0.953] | −0.76 | chủ yếu không do Sinc3 | −0.010 |
+| WSD RMS | 1.016 | 0.995 [0.994, 0.996] | không tính | — | −0.002 |
+| Zenodo MDF | 0.943 | 1.022 [1.015, 1.029] | +1.39 | chủ yếu do Sinc3 | +0.005 |
+| Zenodo MNF | 0.958 | 1.010 [1.002, 1.018] | +1.25 | chủ yếu do Sinc3 | −0.005 |
+| Zenodo ZC | 0.860 | 0.922 [0.884, 0.957] | +0.44 | cả hai | −0.006 |
+| Zenodo SSC | 0.654 | 0.585 [0.504, 0.659] | −0.20 | chủ yếu không do Sinc3 | −0.068 |
+| Zenodo RMS | 1.009 | 0.996 [0.993, 0.999] | không tính | — | −0.002 |
+
+**Mô tả, không diễn giải cơ chế:**
+- **MDF, MNF (4 ô): f > 1.** Với lọc lý tưởng, độ dốc ở 1000 SPS lớn hơn tham chiếu 1–3% (R_ideal 1.010–1.027, CI cả 4 ô nằm trên 1).
+  - §11.7 không lường trước f > 1. Theo đúng chữ của quy tắc (f ≥ 2/3), cả 4 ô đọc là "chủ yếu do Sinc3"; giữ cách đọc đó, không thêm nhãn hậu nghiệm.
+  - Đặt cạnh để đối chiếu, không kiểm cơ chế: tham chiếu 2000 SPS tự nó không phẳng tới 450 Hz (§3: Sinc3 −2.21 dB, RC −1.10 dB ở 450 Hz), và §11.3 đo được R của tham chiếu so với tín hiệu gốc là 0.964–0.972 cho MDF và MNF.
+- **SSC (2 ô): f < 0 ở cả hai dataset.** Lọc lý tưởng làm độ dốc SSC lệch xa 1 hơn Sinc3: WSD 0.960 → 0.929, Zenodo 0.654 → 0.585.
+- **ZC:** WSD gần như về 1 (0.987). Zenodo hồi phục khoảng một nửa (0.860 → 0.922), CI vẫn nằm hẳn dưới 1.
+- **RMS:** cả hai dataset về 0.995–0.996.
+
+**Chấm dự đoán §11.7** (5 dòng, 10 ô):
+
+| Dự đoán | Kết quả | Chấm |
+|---|---|---|
+| MDF, MNF × 2 dataset: f ≥ 2/3 | f = 1.25–1.41 | Đúng (4/4). Không dự đoán f > 1 |
+| RMS × 2 dataset: R_ideal trong [0.98, 1.02] | 0.995 và 0.996 | Đúng (2/2) |
+| Zenodo SSC: f ≤ 1/3 và R_ideal ≤ 0.80 | f = −0.20; R_ideal = 0.585 | Đúng |
+| Zenodo ZC: 1/3 < f < 2/3 | f = 0.44 | Đúng |
+| WSD ZC, SSC: f ≥ 2/3 | ZC f = 0.84; SSC f = −0.76 | Đúng một phần (1/2): sai ở WSD SSC |
+
+- Tổng: 9/10 ô đúng. Ô sai duy nhất là WSD SSC. Dự đoán cho rằng WSD ít bão hoà nên SSC sẽ hồi phục, nhưng SSC lại lệch xa 1 hơn, cùng chiều với Zenodo SSC.
+- Hai dự đoán độ tin "thấp" (Zenodo SSC, Zenodo ZC) đều đúng; dự đoán sai cũng nằm trong nhóm độ tin "thấp".
+
+**Phạm vi (giữ đúng §11.7):**
+- Không đổi phán quyết DR1000 (KHÔNG ĐẠT), không đổi f\* = 2000 SPS, không mở lại tên bài.
+- ADS1292R không có tuỳ chọn lọc như vậy, nên kết quả không phải khuyến nghị thiết kế.
+- Kết quả vào bài (một đoạn hoặc một bảng nhỏ ở Discussion), kể cả ô dự đoán sai.
+- Điều khoản dừng giữ nguyên: không chạy thêm biến thể nào (500 SPS lý tưởng, lọc lý tưởng ở 2000 SPS, bậc lọc khác, M khác). Vì vậy phần đối chiếu với tham chiếu không phẳng ở trên chỉ là đặt cạnh, không phải kết luận.
