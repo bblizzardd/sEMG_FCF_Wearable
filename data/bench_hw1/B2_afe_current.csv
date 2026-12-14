@@ -1,0 +1,6 @@
+state,fdr_sps,source_mv,n_repeats,duration_s,current_mean_ma,current_sd_ma,delta_pd_mean_ma,delta_pd_sd_ma,power_mean_mw,delta_power_mw,raw_dir
+power-down,0,3300,3,30.0,4.8975,0.0006,0.0000,0.0000,16.162,0.000,data/bench_hw1/B2_raw/20261210_175041
+standby,0,3300,3,30.0,4.9729,0.0014,0.0754,0.0010,16.411,0.249,data/bench_hw1/B2_raw/20261210_175041
+active_500,500,3300,3,30.0,5.0718,0.0018,0.1743,0.0016,16.737,0.575,data/bench_hw1/B2_raw/20261210_175041
+active_1000,1000,3300,3,30.0,5.0873,0.0015,0.1898,0.0018,16.788,0.626,data/bench_hw1/B2_raw/20261210_175041
+active_2000,2000,3300,3,30.0,5.1101,0.0019,0.2126,0.0017,16.863,0.702,data/bench_hw1/B2_raw/20261210_175041
