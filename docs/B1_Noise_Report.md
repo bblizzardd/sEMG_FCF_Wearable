@@ -1,8 +1,8 @@
 # Biên bản & Báo cáo Đo B-1: Nhiễu nền quy về đầu vào ADS1292R
 
 ## 1. Thông tin buổi đo & Cấu hình chuẩn
-- **Thời gian xuất:** `2026-12-09 13:22:58`
-- **Lần đo:** `final_v2` | **Git commit:** `8574394-dirty` | **Firmware:** `hw1_b1_v2_20261207` (`[env:bringup_hw1_usb]`, USB-CDC)
+- **Thời gian xuất:** `2026-12-14 17:43:12`
+- **Lần đo:** `final_v3` | **Git commit:** `58604a3` | **Firmware:** `hw1_b1_v2_20261207` (`[env:bringup_m1]`, USB-CDC)
 - **Nguồn cấp & An toàn:** Laptop **rút sạc (chạy pin)**; Radio Wi-Fi/BLE **TẮT**; CPU cố định `240 MHz`; không gắn điện cực lên người.
 - **Điều kiện môi trường ghi nhận:** `VCC = 3.30 V`, Nhiệt độ phòng = `25.0 °C`
 - **Thanh ghi khoá (DECISION_NOTES §9):** `CONFIG2=0xA0` ($V_\text{REF}=2.42\text{ V}$, LOFF tắt), `CH1SET=0x81`, `RLDSENS=0x2C`, `RESP2=0x03` (RLD bật, tham chiếu nội), `LOFFSENS=0x00`.
@@ -16,7 +16,7 @@
 | Ngoài (`LA+RA+RL`) | 500 | 12 | 3 | 0.877 ± 0.004 | `20-237.5` | 0.739 ± 0.003 | 0.8 | 1.096× |
 | Ngoài (`LA+RA+RL`) | 1000 | 6 | 3 | 1.385 ± 0.006 | `20-450.0` | 1.255 ± 0.005 | 1.3 | 1.065× |
 | Ngoài (`LA+RA+RL`) | 1000 | 12 | 3 | 1.201 ± 0.013 | `20-450.0` | 1.063 ± 0.006 | 1.1 | 1.092× |
-| Ngoài (`LA+RA+RL`) | 2000 | 6 | 3 | 3.150 ± 1.048 | `20-450.0` | 1.522 ± 0.016 | 2.2 | 1.432× |
+| Ngoài (`LA+RA+RL`) | 2000 | 6 | 3 | 2.443 ± 0.176 | `20-450.0` | 1.514 ± 0.008 | 2.2 | 1.111× |
 | Ngoài (`LA+RA+RL`) | 2000 | 12 | 3 | 2.053 ± 0.002 | `20-450.0` | 1.274 ± 0.002 | 1.7 | 1.208× |
 | Nội (`MUX=0x01`) | 500 | 6 | 3 | 0.911 ± 0.002 | `20-237.5` | 0.832 ± 0.004 | 0.9 | 1.013× |
 | Nội (`MUX=0x01`) | 500 | 12 | 3 | 0.761 ± 0.004 | `20-237.5` | 0.696 ± 0.004 | 0.8 | 0.951× |
@@ -39,7 +39,7 @@
 | `ext` | 2000 | 12 | 2 | 122000 | 120000 | 2001.886 | `PASS` | 2.055 | 1.276 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g12_rep2.csv` |
 | `ext` | 2000 | 12 | 3 | 122000 | 120000 | 2001.872 | `PASS` | 2.053 | 1.275 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g12_rep3.csv` |
 | `ext` | 2000 | 6 | 1 | 122000 | 120000 | 2001.872 | `PASS` | 2.537 | 1.506 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g6_rep1.csv` |
-| `ext` | 2000 | 6 | 2 | 122000 | 120000 | 2001.242 | `PASS` | 4.360 | 1.538 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g6_rep2.csv` |
+| `ext` | 2000 | 6 | 2 | 122000 | 120000 | 2001.862 | `PASS` | 2.240 | 1.514 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g6_rep2.csv` |
 | `ext` | 2000 | 6 | 3 | 122000 | 120000 | 2001.846 | `PASS` | 2.552 | 1.522 | `evaluation/hw1_b1/runs/b1_ext_2000sps_g6_rep3.csv` |
 | `ext` | 500 | 12 | 1 | 30500 | 30000 | 500.461 | `PASS` | 0.878 | 0.741 | `evaluation/hw1_b1/runs/b1_ext_500sps_g12_rep1.csv` |
 | `ext` | 500 | 12 | 2 | 30500 | 30000 | 500.461 | `PASS` | 0.879 | 0.740 | `evaluation/hw1_b1/runs/b1_ext_500sps_g12_rep2.csv` |
