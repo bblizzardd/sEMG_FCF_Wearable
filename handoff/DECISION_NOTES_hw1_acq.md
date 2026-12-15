@@ -680,3 +680,52 @@ R_slope so với (2000, M = 1); f = (R_ideal − R_sinc3) / (1 − R_sinc3). C�
 - ADS1292R không có tuỳ chọn lọc như vậy, nên kết quả không phải khuyến nghị thiết kế.
 - Kết quả vào bài (một đoạn hoặc một bảng nhỏ ở Discussion), kể cả ô dự đoán sai.
 - Điều khoản dừng giữ nguyên: không chạy thêm biến thể nào (500 SPS lý tưởng, lọc lý tưởng ở 2000 SPS, bậc lọc khác, M khác). Vì vậy phần đối chiếu với tham chiếu không phẳng ở trên chỉ là đặt cạnh, không phải kết luận.
+
+
+### §11.9 Mô hình năng lượng chính thức (`hw1_energy_model.py`) và ghi nhận cập nhật B-1/B-2 (15/12)
+
+- **Nguồn B-2 chính thức (trưởng nhóm chốt ngày 15/12):** `data/bench_hw1/B2_afe_current.csv`, chép nguyên từng byte từ `origin/moi_dev` commit `58604a3` (lượt đo `20261210_175041`, 3 lượt × 30 s, đo bằng script tự động `run_b2_afe_current.py` kiểm `M2_STATE=3B` và `REG_OK=1`).
+- **Đối chiếu với số B-2 trong §9:** §9 trước đó chép tay từ báo cáo `docs/B2_AFE_Current_Report.md` (lượt đo `20261208_131602`). Bảng đối chiếu hai lượt đo (mA, toàn board):
+
+  | Trạng thái | Lượt 08/12 (trong §9) | Lượt 10/12 (`B2_afe_current.csv`, chính thức) | Chênh lệch |
+  |---|---|---|---|
+  | power-down | 4.9315 ± 0.0007 | 4.8975 ± 0.0006 | −0.0340 |
+  | standby | 5.0103 ± 0.0006 (Δ 0.0788) | 4.9729 ± 0.0014 (Δ 0.0754) | −0.0374 |
+  | active_500 (3B) | 5.1586 ± 0.0021 (Δ 0.2271) | 5.0718 ± 0.0018 (Δ 0.1743) | −0.0868 |
+  | active_1000 (3B) | 5.2083 ± 0.0034 (Δ 0.2768) | 5.0873 ± 0.0015 (Δ 0.1898) | −0.1210 |
+  | active_2000 (3B) | 5.3042 ± 0.0080 (Δ 0.3727) | 5.1101 ± 0.0019 (Δ 0.2126) | −0.1941 |
+
+  - Dòng nền board (`power-down`) chiếm 95.8% dòng board ở 2000 SPS (`4.8975 / 5.1101 mA`). Phần công suất tăng ở 2000 SPS là 0.702 mW (so với 0.670 mW của datasheet ở trạng thái RLD tắt).
+  - Nhắc nhóm đồng bộ lại `docs/B2_AFE_Current_Report.md` trên `moi_dev` theo lượt 10/12 để báo cáo và CSV khớp nhau.
+- **Lần chạy mô hình năng lượng:** `python preprocessing/hw1_energy_model.py` (2026-12-15), đọc `B2_afe_current.csv`, `B3_wake_summary.csv`, `B4_mcu_current.csv`, `B6_imu_current.csv` (`I_IMU = 0.900 mA`, `"datasheet"`). Xuất `data/results/hw1_energy.csv` (108 hàng).
+- **Cổng điện 5% ở M = 1 (CPU 80 MHz, đúng công thức §5: B-2 + B-4):**
+
+  | f_DR | Lớp Board: B-2 + B-4 (giảm vs 2000) | Lớp Chip: B-2 + B-4 (giảm vs 2000) | Đối chiếu + IMU 0.9 mA (Board / Chip) |
+  |---|---|---|---|
+  | 2000 SPS | 37.662 mA (mốc) | 32.765 mA (mốc) | 38.562 / 33.665 mA (12.97 / 14.85 h) |
+  | 1000 SPS | 35.739 mA (**−5.11%**, ĐẠT; dư +0.040 mA = 0.59×SE) | 30.842 mA (**−5.87%**, ĐẠT; dư +0.285 mA = 4.20×SE) | −4.99% / −5.71% (13.65 / 15.75 h) |
+  | 500 SPS | 33.438 mA (**−11.22%**, ĐẠT) | 28.541 mA (**−12.89%**, ĐẠT) | −10.95% / −12.55% (14.56 / 16.98 h) |
+
+  - Cả hai lớp vẫn ĐẠT cổng điện 5% theo công thức §5 ở 1000 và 500 SPS (nhưng f\* vẫn là 2000 SPS vì DR1000 trượt RQ1). Riêng ở 1000 SPS lớp Board, nếu cộng thêm IMU 0.9 mA thì mức giảm còn 4.99% (dưới 5% đúng 0.01 điểm phần trăm), và phần dư theo công thức §5 chỉ bằng 0.59 lần sai số chuẩn — cần báo minh bạch trong bài.
+- **So sánh chế độ nghỉ (§9: `I_AFE,nghỉ · T_rep + Q_wake`):**
+  - Power-down vẫn tiết kiệm hơn standby 0.198–0.210 mC (1.32–1.40%) mỗi rep bỏ qua trên WSD (3.01 s) và 0.188–0.200 mC (1.31–1.40%) trên Zenodo (2.87 s).
+  - Mức tăng giờ pin toàn hệ lớn nhất của power-down so với standby ở 2000 SPS là **+0.35%** (Zenodo, M = 4, lớp Chip), giữ nguyên nhận định "< 0.5%" ở §9.
+- **Bảng dòng trung bình và giờ pin LiPo 500 mAh tại f\* = 2000 SPS (nghỉ standby, cộng IMU 0.900 mA `"datasheet"`):**
+
+  | Tập (N trung vị) | M (d_on) | Lớp Board: I_sys (giảm vs M=1) | Pin Board [độ nhạy IMU 0–1.8 mA] | Lớp Chip: I_sys (giảm vs M=1) | Pin Chip [độ nhạy IMU 0–1.8 mA] |
+  |---|---|---|---|---|---|
+  | Chung | 1 (1.000) | 38.562 mA (mốc) | **12.97 h** [12.67–13.28] | 33.665 mA (mốc) | **14.85 h** [14.47–15.26] |
+  | WSD (19) | 2 (0.579) | 27.329 mA (−29.1%) | **18.30 h** [17.71–18.92] | 22.432 mA (−33.4%) | **22.29 h** [21.43–23.22] |
+  | WSD (19) | 4 (0.368) | 21.713 mA (−43.7%) | **23.03 h** [22.11–24.02] | 16.815 mA (−50.1%) | **29.74 h** [28.22–31.42] |
+  | Zenodo (55) | 2 (0.527) | 25.950 mA (−32.7%) | **19.27 h** [18.62–19.96] | 21.053 mA (−37.5%) | **23.75 h** [22.78–24.81] |
+  | Zenodo (55) | 4 (0.291) | 19.645 mA (−49.1%) | **25.45 h** [24.34–26.67] | 14.747 mA (−56.2%) | **33.90 h** [31.95–36.11] |
+  | Tiệm cận (∞) | 2 (0.500) | 25.223 mA (−34.6%) | **19.82 h** [19.14–20.56] | 20.325 mA (−39.6%) | **24.60 h** [23.56–25.74] |
+  | Tiệm cận (∞) | 4 (0.250) | 18.553 mA (−51.9%) | **26.95 h** [25.70–28.32] | 13.656 mA (−59.4%) | **36.61 h** [34.35–39.20] |
+
+- **Chấm chính thức dòng dự đoán §7 ("Dòng toàn hệ ở M = 2 và M = 4: giảm 25–50%, ít hơn 1 − d_on"):**
+  - **Lớp Board:** 4/4 ô trong [25%, 50%] (`29.1% / 43.7% / 32.7% / 49.1%`) và 4/4 nhỏ hơn `1 − d_on` (`42.1% / 63.2% / 47.3% / 70.9%`) → **Đúng**.
+  - **Lớp Chip:** 2/4 ô trong [25%, 50%] (`33.4% / 50.1% / 37.5% / 56.2%`, hai ô M = 4 vượt trần 50%) và 4/4 nhỏ hơn `1 − d_on` → **Đúng một phần**.
+  - Vì dòng §7 không chỉ định lớp nào, ghi nhận kết quả chấm theo cả hai lớp (giống nhận định tạm ở §11.5; số liệu thay đổi không quá 0.1 điểm phần trăm so với bản 08/12).
+- **Ghi nhận cập nhật B-1 trên `moi_dev` (commit `479637c`, 14/12):**
+  - Bình đã đo lại lần 2 bất thường ở `ext 2000 SPS gain 6` (`fs_actual = 2001.862 Hz`, hết lệch clock): σ toàn băng giảm từ `3.150 ± 1.048` xuống **`2.443 ± 0.176 µV`** (`1.11×` datasheet), còn nhiễu trong dải `20–450 Hz` chỉ đổi từ `1.5223` xuống **`1.5141 ± 0.0081 µV`** (lệch **`−0.54%`**, tương đương `0.008 µV`).
+  - Các file `B1_noise*.csv` trên nhánh `tri` được **giữ nguyên đóng băng** để khớp tuyệt đối với lần chạy mô phỏng đã khoá ngày 11/12 (§11.1, §11.8). Không cần chạy lại mô phỏng vì mức lệch `0.54%` trên nền `1.5 µV` là không đáng kể so với biên độ sEMG `29–88 µV`. Trong Bảng 1 của bài báo, báo số đo lại sạch `2.443 / 1.514 µV` kèm chú thích minh bạch về mốc `1.522 µV` đã dùng trong mô phỏng khoá.
