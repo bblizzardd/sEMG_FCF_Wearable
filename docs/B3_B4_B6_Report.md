@@ -23,7 +23,7 @@
 **Nhận xét kỹ thuật & Chốt chế độ nghỉ AFE:**
 - **`standby`:** Mẫu đầu tiên ra sau đúng $5/f_{\text{DR}} + 0.26\text{ ms}$ (ổn định bộ lọc số Sinc3 + 1 chu kỳ mẫu + chi phí lệnh SPI) và đã đạt ngay giá trị ổn định với độ lặp lại `1–2 µs`.
 - **`power-down`:** Sau khi kéo `PWDN=HIGH`, chip hồi phục tham chiếu analog/VCAP1 với đặc tính không phụ thuộc $f_{\text{DR}}$: trên đường trung bình 20 lượt, cả 3 tốc độ đều chạm biên `±2%` tại **`57–59 ms`** và biên `±1%` tại **`103–108 ms`**. Mức trung vị `59.2 → 62.2 → 70.2 ms` tăng nhẹ theo $f_{\text{DR}}$ chỉ do nhiễu từng mẫu cao hơn khi kiểm trên từng lượt đơn lẻ (`±2%`).
-- **Quyết định chọn chế độ nghỉ:** Chọn **`standby`**. So với `standby`, `power-down` chỉ giảm thêm `0.077 mA` (tương đương `~231 µC` trong 1 rep `3.01 s`) nhưng tốn $Q_{\text{wake,AFE}}$ gấp **19–116×** (`17.7–29.0 µC`), tốn thời gian MCU thức chờ nạp lại 9 thanh ghi & ổn định tham chiếu (`~60–100 ms`), và cắt mất phần đầu rep dài hơn **21×** ở 2000 SPS.
+- **Quyết định chọn chế độ nghỉ:** Chọn **`standby`**. So với `standby`, `power-down` chỉ giảm thêm `0.075 mA` (lợi thêm tối đa `+0.35%` giờ pin toàn hệ, ~`0.188–0.210 mC` trên một rep `2.87–3.01 s` ở riêng AFE), nhưng tốn $Q_{\text{wake,AFE}}$ gấp **19–116×** (`17.7–29.0 µC`), kéo dài thời gian mất mẫu đầu rep lên **6–25×** (`59.2–70.2 ms` so với `2.8–10.3 ms`, đặc biệt **25×** ở 2000 SPS) và buộc MCU thức chờ nạp lại 9 thanh ghi & ổn định tham chiếu. (Chạy song song `power-down` làm dòng đối chiếu ở RQ2.)
 
 ---
 
@@ -62,27 +62,34 @@
 
 ## 5. Tổng hợp Hệ thống: Cổng điện 5% (RQ1) & Thời lượng pin LiPo 500 mAh (RQ2/RQ3)
 
-Ghép từ số liệu thực đo **B-2** ([`B2_AFE_Current_Report.md`](B2_AFE_Current_Report.md)), **B-4**, **B-3** (`standby`) và **B-6** (`0.9000 mA` `"datasheet"`):
-- **Hai lớp AFE:** Lớp *Board* (tính cả nền `4.9315 mA` LED/LDO/TXB0108 của breakout ADS1292R) và lớp *Chip* (trừ nền power-down của B-2).
+Ghép từ số liệu thực đo **B-2** ([`B2_AFE_Current_Report.md`](B2_AFE_Current_Report.md), bản chính thức `10/12` `B2_raw/20261210_175041`), **B-4**, **B-3** (`standby`) và **B-6** (`0.9000 mA` `"datasheet"`):
+- **Hai lớp AFE:** Lớp *Board* (tính cả nền `4.8975 mA` LED/LDO/TXB0108 của breakout ADS1292R) và lớp *Chip* (trừ nền power-down của B-2).
 - **Đóng góp $Q_{\text{wake}}$ ở `standby`:** Với $Q_{\text{wake,vượt nền}} = 0.250\text{ µC}$ ở 2000 SPS, dòng phụ trội trung bình trên toàn set chỉ cỡ `~0.03 µA` (`< 0.0001%`).
 
-### Bảng 5a. Dòng toàn hệ ở $M = 1$ và kiểm tra Cổng điện 5% (RQ1)
+### Bảng 5a. Dòng toàn hệ ở $M = 1$ và kiểm tra Cổng điện 5% (RQ1/RQ3)
 
-| $f_{\text{DR}}$ (`SPS`) | Lớp *Board* $I_{\text{sys}}$ (`mA`) | Giảm so với 2000 SPS | Pin `500 mAh` (`giờ`) | Lớp *Chip* $I_{\text{sys}}$ (`mA`) | Giảm so với 2000 SPS | Pin `500 mAh` (`giờ`) |
+Theo quy tắc tiền đăng ký (`B-2 + B-4`, cùng xung `80 MHz`):
+- **`2000 SPS` (tham chiếu):** Board = **`37.662 mA`**, Chip = **`32.765 mA`**.
+- **`1000 SPS`:** Board = **`35.739 mA`** (**`−5.11%`** — Đạt cổng 5%, dư `+0.040 mA`), Chip = **`30.842 mA`** (**`−5.87%`** — Đạt cổng 5%, dư `+0.285 mA`).
+- **`500 SPS`:** Board = **`33.438 mA`** (**`−11.22%`** — Đạt cổng 5%), Chip = **`28.541 mA`** (**`−12.89%`** — Đạt cổng 5%).
+
+Tổng dòng hệ thống **có cộng IMU `0.9000 mA` (`"datasheet"`)** và thời lượng pin `500 mAh`:
+
+| $f_{\text{DR}}$ (`SPS`) | Lớp *Board* $I_{\text{sys}}$ (`mA`) | Giảm vs. 2000 SPS (+IMU) | Pin `500 mAh` (`giờ`) | Lớp *Chip* $I_{\text{sys}}$ (`mA`) | Giảm vs. 2000 SPS (+IMU) | Pin `500 mAh` (`giờ`) |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 2000 | 38.756 | mốc | 12.90 | 33.825 | mốc | 14.78 |
-| 1000 | 36.760 | **−5.15%** (Đạt cổng 5%) | 13.60 | 31.829 | **−5.90%** (Đạt cổng 5%) | 15.71 |
-| 500 | 34.425 | **−11.18%** (Đạt cổng 5%) | 14.52 | 29.494 | **−12.81%** (Đạt cổng 5%) | 16.95 |
+| 2000 | 38.562 | mốc | 12.97 | 33.665 | mốc | 14.85 |
+| 1000 | 36.639 | −4.99% | 13.65 | 31.742 | −5.71% | 15.75 |
+| 500 | 34.338 | −10.95% | 14.56 | 29.441 | −12.55% | 16.98 |
 
-### Bảng 5b. Thu ngắt quãng theo rep tại `2000 SPS`, nghỉ `standby` (RQ2/RQ3)
+### Bảng 5b. Thu ngắt quãng theo rep tại `2000 SPS`, nghỉ `standby` (Quy ước B, cộng `0.9000 mA` IMU `"datasheet"`)
 
 | Tập dữ liệu ($N$ trung vị) | Cấu hình $M$ ($d_{\text{on}}$) | Lớp *Board*: $I_{\text{sys,tb}}$ (`mA`) | Giảm vs. $M=1$ | Pin (`giờ`) | Lớp *Chip*: $I_{\text{sys,tb}}$ (`mA`) | Giảm vs. $M=1$ | Pin (`giờ`) |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: |
-| **WSD4FEDSRM** ($N=19$) | $M=2$ (`0.59`) | 27.754 | −28.4% | **18.02** | 22.822 | −32.5% | **21.91** |
-| **WSD4FEDSRM** ($N=19$) | $M=4$ (`0.39`) | 22.387 | −42.2% | **22.33** | 17.455 | −48.4% | **28.64** |
-| **Zenodo 14182446** ($N=55$) | $M=2$ (`0.53`) | 26.144 | −32.5% | **19.13** | 21.212 | −37.3% | **23.57** |
-| **Zenodo 14182446** ($N=55$) | $M=4$ (`0.29`) | 19.703 | −49.2% | **25.38** | 14.772 | −56.3% | **33.85** |
-| **Tiệm cận** ($N \to \infty$) | $M=2$ (`0.50`) | 25.339 | −34.6% | **19.73** | 20.407 | −39.7% | **24.50** |
-| **Tiệm cận** ($N \to \infty$) | $M=4$ (`0.25`) | 18.630 | −51.9% | **26.84** | 13.698 | −59.5% | **36.50** |
+| **WSD4FEDSRM** ($N=19$) | $M=2$ (`0.579`) | 27.329 | −29.1% | **18.30** | 22.432 | −33.4% | **22.29** |
+| **WSD4FEDSRM** ($N=19$) | $M=4$ (`0.368`) | 21.712 | −43.7% | **23.03** | 16.815 | −50.1% | **29.74** |
+| **Zenodo 14182446** ($N=55$) | $M=2$ (`0.527`) | 25.950 | −32.7% | **19.27** | 21.053 | −37.5% | **23.75** |
+| **Zenodo 14182446** ($N=55$) | $M=4$ (`0.291`) | 19.645 | −49.1% | **25.45** | 14.747 | −56.2% | **33.90** |
+| **Tiệm cận** ($N \to \infty$) | $M=2$ (`0.500`) | 25.223 | −34.6% | **19.82** | 20.325 | −39.6% | **24.60** |
+| **Tiệm cận** ($N \to \infty$) | $M=4$ (`0.250`) | 18.553 | −51.9% | **26.95** | 13.656 | −59.4% | **36.61** |
 
-*(Độ nhạy B-6: Nếu IMU tiêu thụ từ `0.0 mA` đến `1.8 mA` thay vì `0.90 mA`, thời lượng pin ở `M=4` WSD lớp Chip thay đổi tương ứng từ `30.20 h` đến `27.24 h`.)*
+*(Độ nhạy B-6: Nếu IMU tiêu thụ từ `0.0 mA` đến `1.8 mA` thay vì `0.90 mA`, thời lượng pin ở `M=4` WSD lớp Chip thay đổi tương ứng từ `31.42 h` đến `28.22 h`.)*
