@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biểu mẫu điền kết quả M0 — Kiểm thông mạch CJMCU-1292</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      color: #1e293b;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline {
+      background: #fff;
+      color: #334155;
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .section h2 {
+      margin-top: 0;
+      font-size: 17px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+      color: #1e3a8a;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .field label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    input[type="text"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #3b82f6;
+      border-color: transparent;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .inline-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .inline-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .inline-row span {
+      min-width: 115px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+    .inline-row input {
+      flex: 1;
+      padding: 6px 8px;
+    }
+    .badge-autosave {
+      font-size: 12px;
+      color: #16a34a;
+      font-weight: 600;
+    }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      transform: scale(1.2);
+    }
+    @media print {
+      .toolbar { display: none; }
+      body { padding: 0; background: #fff; }
+      .section, header { box-shadow: none; border: 1px solid #999; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>📋 Biểu mẫu M0: Kiểm thông mạch & khảo sát Board thật (CJMCU-1292)</h1>
+      <p>Người thực hiện: <strong>Moi</strong> &nbsp;|&nbsp; Hạn cứng: <strong>Thứ Năm 19/11/2026</strong> &nbsp;|&nbsp; <span id="saveStatus" class="badge-autosave">✓ Tự động lưu khi gõ</span></p>
+    </div>
+    <div class="toolbar">
+      <button class="btn-primary" onclick="exportMarkdown()">📥 Tải file Báo cáo (.md)</button>
+      <button class="btn-success" onclick="exportCSV()">📊 Tải file Excel (.csv)</button>
+      <button class="btn-outline" onclick="window.print()">🖨️ In / Lưu PDF</button>
+      <button class="btn-outline" onclick="resetForm()">🔄 Xoá làm lại</button>
+    </div>
+  </header>
+
+  <!-- 0. SƠ ĐỒ CHÂN ĐANG CẮM THỰC TẾ -->
+  <div class="section">
+    <h2>0. Sơ đồ chân cắm thực tế đang dùng (Theo <code>src/main.cpp</code> &amp; <code>platformio.ini</code>)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%">Module</th>
+          <th style="width:22%">Chân Module</th>
+          <th style="width:22%">Chân ESP32-S3 đang cắm</th>
+          <th style="width:20%">Đo thông mạch (Ω)</th>
+          <th style="width:16%">Đánh giá</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>3V3 / GND</code></td><td><strong>3V3 / GND</strong></td><td><input type="text" id="p0_pwr" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_pwr_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>CS</code></td><td><strong>GPIO 10</strong></td><td><input type="text" id="p0_cs" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_cs_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>SCK / SCLK</code></td><td><strong>GPIO 12</strong></td><td><input type="text" id="p0_sck" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_sck_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>MOSI / DIN</code></td><td><strong>GPIO 11</strong></td><td><input type="text" id="p0_mosi" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_mosi_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>MISO / DOUT</code></td><td><strong>GPIO 13</strong></td><td><input type="text" id="p0_miso" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_miso_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>DRDY</code></td><td><strong>GPIO 4</strong></td><td><input type="text" id="p0_drdy" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_drdy_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>START</code></td><td><strong>GPIO 8</strong></td><td><input type="text" id="p0_start" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_start_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>ADS1292R (FSPI)</strong></td><td><code>PWDN / RST</code></td><td><strong>GPIO 9</strong></td><td><input type="text" id="p0_pwdn" placeholder="VD: 0.1 Ω" /></td><td><select id="p0_pwdn_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>GY-BMI160 (HSPI)</strong></td><td><code>CS / SCL / SDA / SAO</code></td><td><strong>GPIO 15 / 6 / 5 / 7</strong></td><td><input type="text" id="p0_bmi" placeholder="VD: 0.1 Ω cả 4 chân" /></td><td><select id="p0_bmi_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+        <tr><td><strong>Nút nhấn Rep</strong></td><td><code>BTN &harr; GND</code></td><td><strong>GPIO 3</strong> <span class="hint">(code <code>main.cpp:55</code>)</span></td><td><input type="text" id="p0_btn" placeholder="VD: Nhấn 0.2Ω / Nhả OL" /></td><td><select id="p0_btn_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Khác</option></select></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 1. THÔNG TIN CHUNG -->
+  <div class="section">
+    <h2>1. Thông tin chung & Định danh phần cứng (Mục 14)</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label>Ngày đo thực tế</label>
+        <input type="date" id="date_measured" value="2026-11-17" />
+      </div>
+      <div class="field">
+        <label>Trạng thái nghiệm thu M0</label>
+        <select id="m0_status">
+          <option value="Đang đo">⏳ Đang đo</option>
+          <option value="Đã hoàn thành — Đạt tiêu chí M0">✅ Đã hoàn thành — Đạt tiêu chí M0</option>
+          <option value="Cần kiểm tra lại">⚠️ Có điểm khác sơ đồ — Cần kiểm tra lại</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Mã in trên PCB CJMCU-1292 & vỏ chip AFE</label>
+        <input type="text" id="afe_pcb_id" placeholder="VD: CJMCU-1292 / ADS1292R QFN-32" value="CJMCU-1292 (ADS1292R)" />
+      </div>
+      <div class="field">
+        <label>Mã in trên nắp kim loại ESP32-S3 thật</label>
+        <input type="text" id="mcu_module_id" placeholder="VD: ESP32-S3-WROOM-1-N16R8" value="ESP32-S3-WROOM-1-N16R8" />
+      </div>
+      <div class="field">
+        <label>Tên file ảnh chụp mặt trước PCB</label>
+        <input type="text" id="img_top" value="docs/images/M0_cjmcu1292_top.jpg" />
+      </div>
+      <div class="field">
+        <label>Tên file ảnh chụp mặt sau PCB</label>
+        <input type="text" id="img_bottom" value="docs/images/M0_cjmcu1292_bottom.jpg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ĐO NGUỘI (VOM OHM / THÔNG MẠCH) -->
+  <div class="section">
+    <h2>2. Bảng đo nguội bằng VOM (Rút nguồn — Thang đo Điện trở Ω / Thông mạch)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:4%">#</th>
+          <th style="width:24%">Hạng mục cần đo</th>
+          <th style="width:26%">Hướng dẫn đặt que đo VOM</th>
+          <th style="width:28%">Số đo thực tế (Điền vào ô)</th>
+          <th style="width:18%">Đối chiếu sơ đồ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1</strong></td>
+          <td><strong>Kênh 2 — Cực Dương (IN2P)</strong><div class="hint">Sơ đồ: nối thẳng qua R22 = 0 Ω</div></td>
+          <td>Đo từ chân jack điện cực &rarr; 2 đầu trở <code>R22</code> &rarr; chân 6 (<code>IN2P</code>) của chip</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>Jack &rarr; R22 (Ω):</span><input type="text" id="c1_jack_r22" placeholder="VD: 0.2 Ω" /></div>
+              <div class="inline-row"><span>Trị số R22 (Ω):</span><input type="text" id="c1_r22_val" placeholder="VD: 0.1 Ω (trở 0Ω)" /></div>
+              <div class="inline-row"><span>R22 &rarr; IN2P (Ω):</span><input type="text" id="c1_r22_in2p" placeholder="VD: 0.1 Ω" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c1_res">
+              <option value="Khớp sơ đồ (0 Ω, nối thẳng)">✅ Khớp sơ đồ (0 Ω)</option>
+              <option value="Khác sơ đồ">⚠️ Khác sơ đồ</option>
+            </select>
+            <input type="text" id="c1_note" placeholder="Ghi chú thêm (nếu có)" style="margin-top:6px" />
+          </td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td><strong>Kênh 2 — Cực Âm (IN2N)</strong><div class="hint">Sơ đồ: nối thẳng qua R20 = 0 Ω</div></td>
+          <td>Đo từ chân jack điện cực &rarr; 2 đầu trở <code>R20</code> &rarr; chân 5 (<code>IN2N</code>) của chip</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>Jack &rarr; R20 (Ω):</span><input type="text" id="c2_jack_r20" placeholder="VD: 0.2 Ω" /></div>
+              <div class="inline-row"><span>Trị số R20 (Ω):</span><input type="text" id="c2_r20_val" placeholder="VD: 0.1 Ω (trở 0Ω)" /></div>
+              <div class="inline-row"><span>R20 &rarr; IN2N (Ω):</span><input type="text" id="c2_r20_in2n" placeholder="VD: 0.1 Ω" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c2_res">
+              <option value="Khớp sơ đồ (0 Ω, nối thẳng)">✅ Khớp sơ đồ (0 Ω)</option>
+              <option value="Khác sơ đồ">⚠️ Khác sơ đồ</option>
+            </select>
+            <input type="text" id="c2_note" placeholder="Ghi chú thêm (nếu có)" style="margin-top:6px" />
+          </td>
+        </tr>
+        <tr>
+          <td><strong>3</strong></td>
+          <td><strong>Phân cực tĩnh Kênh 2</strong><div class="hint">Sơ đồ: Không có trở kéo lên/xuống</div></td>
+          <td>Bật thang MΩ. Đo giữa <code>IN2P</code> / <code>IN2N</code> với <code>GND</code> và với <code>AVDD</code></td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>IN2P – GND:</span><input type="text" id="c3_in2p_gnd" placeholder="VD: OL (Hở DC)" /></div>
+              <div class="inline-row"><span>IN2P – AVDD:</span><input type="text" id="c3_in2p_avdd" placeholder="VD: OL (Hở DC)" /></div>
+              <div class="inline-row"><span>IN2N – GND:</span><input type="text" id="c3_in2n_gnd" placeholder="VD: OL (Hở DC)" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c3_res">
+              <option value="Khớp (Hở DC, không tự phân cực)">✅ Khớp (Hở DC)</option>
+              <option value="Có trở phân cực trên mạch">⚠️ Có trở phân cực</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td><strong>Đường Kênh 1 & mạch hô hấp</strong><div class="hint">Sơ đồ: Qua tụ 100nF/2.2nF + trở 10MΩ + RESP_MOD</div></td>
+          <td>Đo DC từ jack tới <code>IN1P/N</code> (xem có bị tụ chặn DC không) & đọc trị số trở phân cực</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>Jack &rarr; IN1P/N:</span><input type="text" id="c4_jack_in1" placeholder="VD: OL (bị tụ chặn DC)" /></div>
+              <div class="inline-row"><span>Trở phân cực:</span><input type="text" id="c4_bias_r" placeholder="VD: 10 MΩ (in 106)" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c4_res">
+              <option value="Khớp (Kênh 1 là hô hấp, không dùng sEMG)">✅ Khớp (Kênh hô hấp)</option>
+              <option value="Khác sơ đồ">⚠️ Khác sơ đồ</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td><strong>Đường RLD (RLDOUT / RLDIN)</strong><div class="hint">Đi qua R23, R24 tới chân jack RLD</div></td>
+          <td>Đo từ cực Reference trên jack tới <code>R23</code>, <code>R24</code> và chân 14 (<code>RLDOUT</code>)</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>Trị số R23:</span><input type="text" id="c5_r23" placeholder="VD: 10 kΩ / 0 Ω..." /></div>
+              <div class="inline-row"><span>Trị số R24:</span><input type="text" id="c5_r24" placeholder="VD: 1 MΩ / 100 kΩ..." /></div>
+              <div class="inline-row"><span>Jack &rarr; RLDOUT:</span><input type="text" id="c5_jack_rld" placeholder="VD: 10 kΩ" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c5_res">
+              <option value="Khớp sơ đồ">✅ Khớp sơ đồ</option>
+              <option value="Khác sơ đồ">⚠️ Khác sơ đồ</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>6</strong></td>
+          <td><strong>LED nguồn & trở R27 (Mục 6.7)</strong><div class="hint">Cần tháo trước khi đo PPK2 ở M2</div></td>
+          <td>Đo trị số trở <code>R27</code> nối tiếp với LED nguồn; dò xem LED lấy nguồn từ 3.3V hay sau LDO</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>Trị số R27 (Ω):</span><input type="number" step="any" id="c6_r27" value="330" oninput="calcLedPower()" /></div>
+              <div class="inline-row"><span>Nối vào rail:</span>
+                <select id="c6_rail">
+                  <option value="3.3V / VCC đầu vào">3.3V / VCC đầu vào</option>
+                  <option value="AVDD (sau LDO)">AVDD (sau LDO)</option>
+                </select>
+              </div>
+            </div>
+          </td>
+          <td>
+            <select id="c6_res">
+              <option value="Đã xác định vị trí R27 để tháo khi đo M2">✅ Đã rõ vị trí R27</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>7</strong></td>
+          <td><strong>Jumper JP2 & chân CLKSEL (Mục 6.5)</strong><div class="hint">Xác định dùng clock nội hay ngoài</div></td>
+          <td>Đo thông mạch từ chân <code>CLKSEL</code> (chân 17) hoặc pad giữa <code>JP2</code> tới <code>DVDD</code> và <code>GND</code></td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>CLKSEL – DVDD:</span><input type="text" id="c7_clksel_dvdd" placeholder="VD: 0.1 Ω (Nối lên DVDD)" /></div>
+              <div class="inline-row"><span>Trạng thái JP2:</span><input type="text" id="c7_jp2" placeholder="VD: Hàn sẵn lên mức HIGH" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c7_res">
+              <option value="Dao động nội 512 kHz (CLKSEL = HIGH)">✅ Dao động nội (HIGH)</option>
+              <option value="Clock ngoài (CLKSEL = LOW)">⚠️ Clock ngoài (LOW)</option>
+            </select>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>8</strong></td>
+          <td><strong>Đường cấp nguồn & IC LDO</strong><div class="hint">Kiểm tra có LDO riêng trên board không</div></td>
+          <td>Đo từ chân header <code>3.3V</code> tới <code>DVDD</code> (chân 22) và <code>AVDD</code> (chân 19)</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>3.3V – DVDD:</span><input type="text" id="c8_3v3_dvdd" placeholder="VD: 0.1 Ω" /></div>
+              <div class="inline-row"><span>3.3V – AVDD:</span><input type="text" id="c8_3v3_avdd" placeholder="VD: Qua cuộn cảm L1 (~0.5 Ω)" /></div>
+              <div class="inline-row"><span>Mã LDO (nếu có):</span><input type="text" id="c8_ldo" placeholder="VD: Không có LDO / XC6206" /></div>
+            </div>
+          </td>
+          <td>
+            <select id="c8_res">
+              <option value="Cấp 3.3V trực tiếp (qua lọc LC)">✅ Cấp 3.3V (qua lọc LC)</option>
+              <option value="Qua IC LDO trên board">✅ Qua LDO trên board</option>
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 3. ĐO NÓNG (ĐIỆN ÁP DC CÁC RAIL) -->
+  <div class="section">
+    <h2>3. Bảng đo nóng: Điện áp DC các Rail (Cấp nguồn 3.3V & chạy Firmware — Thang đo DCV)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:4%">#</th>
+          <th style="width:28%">Điểm đo (Que đen giữ ở GND)</th>
+          <th style="width:24%">Giá trị kỳ vọng</th>
+          <th style="width:26%">Điện áp đo thực tế (V)</th>
+          <th style="width:18%">Đánh giá</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1</strong></td>
+          <td><strong>Nguồn cấp đầu vào (VCC / 3.3V)</strong></td>
+          <td>~3.30 V</td>
+          <td><input type="text" id="v1_vcc" placeholder="VD: 3.31 V" oninput="calcLedPower()" /></td>
+          <td><select id="v1_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td><strong>Nguồn số (DVDD — chân 22)</strong></td>
+          <td>3.00 – 3.30 V</td>
+          <td><input type="text" id="v2_dvdd" placeholder="VD: 3.31 V" /></td>
+          <td><select id="v2_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>3</strong></td>
+          <td><strong>Nguồn tương tự (AVDD — chân 19)</strong></td>
+          <td>3.00 – 3.30 V</td>
+          <td><input type="text" id="v3_avdd" placeholder="VD: 3.30 V" /></td>
+          <td><select id="v3_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td><strong>Điện áp tham chiếu nội (VREFP — tụ cạnh chân 10)</strong></td>
+          <td>~2.42 V (khi bật VREF nội)</td>
+          <td><input type="text" id="v4_vref" placeholder="VD: 2.42 V" /></td>
+          <td><select id="v4_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td><strong>Điện áp khởi động nội (VCAP1 — tụ cạnh chân 28)</strong></td>
+          <td>~1.20 V (bắt buộc &ge; 1.1 V)</td>
+          <td><input type="text" id="v5_vcap1" placeholder="VD: 1.20 V" /></td>
+          <td><select id="v5_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>6</strong></td>
+          <td><strong>Ngõ ra RLDOUT (tại chân RLD jack / R23)</strong></td>
+          <td>~1.50 – 1.65 V (AVDD / 2)</td>
+          <td><input type="text" id="v6_rldout" placeholder="VD: 1.65 V" /></td>
+          <td><select id="v6_ok"><option value="Đạt">✅ Đạt</option><option value="Lệch">⚠️ Lệch</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>7</strong></td>
+          <td><strong>Điện áp rơi trên trở R27 của LED nguồn</strong><div class="hint">Đặt 2 que đo vào 2 đầu trở R27</div></td>
+          <td>~1.3 V (&rarr; tự tính dòng & công suất LED)</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>V_R27 (V):</span><input type="number" step="any" id="v7_vr27" placeholder="VD: 1.35" oninput="calcLedPower()" /></div>
+              <div class="inline-row"><span>I_LED & P_LED:</span><input type="text" id="v7_led_calc" readonly style="background:#f1f5f9;font-weight:600" placeholder="Tự động tính..." /></div>
+            </div>
+          </td>
+          <td><select id="v7_ok"><option value="Xác nhận phải tháo LED khi đo M2">✅ Xác nhận tháo khi đo M2</option></select></td>
+        </tr>
+        <tr>
+          <td><strong>8</strong></td>
+          <td><strong>Điện áp tĩnh tại IN2P / IN2N khi để hở jack</strong></td>
+          <td>Trôi tự do khi tắt Lead-Off</td>
+          <td>
+            <div class="inline-inputs">
+              <div class="inline-row"><span>IN2P (V):</span><input type="text" id="v8_in2p" placeholder="VD: 0.85 V (trôi)" /></div>
+              <div class="inline-row"><span>IN2N (V):</span><input type="text" id="v8_in2n" placeholder="VD: 0.82 V (trôi)" /></div>
+            </div>
+          </td>
+          <td><select id="v8_ok"><option value="Xác nhận cần phân cực ngoài từ Rig">✅ Cần Rig phân cực</option></select></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4. THÔNG TIN DAC & BỘ PHÁT RIG HIL -->
+  <div class="section">
+    <h2>4. Thông tin Mô-đun DAC & Bộ phát cho Rig HIL (Gửi cho Trí làm A1)</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label>Loại mô-đun DAC đang có trong tay</label>
+        <select id="dac_model">
+          <option value="PCM5102A (I2S 24-bit Line-out DAC)">PCM5102A (I2S 24-bit Line-out DAC)</option>
+          <option value="MAX98357A (I2S Class-D Amp)">MAX98357A (I2S Class-D Amp)</option>
+          <option value="DAC nội ESP32 / Module khác">DAC nội ESP32 / Module khác (ghi rõ ở ô bên cạnh)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Chi tiết mã module DAC / Điện áp đầu ra tối đa (nếu biết)</label>
+        <input type="text" id="dac_detail" placeholder="VD: Module GY-PCM5102, Vout max = 2.1 Vrms" />
+      </div>
+      <div class="field">
+        <label>Phương án Bộ phát dự kiến dùng cho Rig HIL</label>
+        <select id="tx_platform">
+          <option value="Một board ESP32 / ESP32-S3 riêng phát I2S + GPIO Marker">Một board ESP32 / ESP32-S3 riêng phát I2S + GPIO Marker</option>
+          <option value="Phát từ Máy tính (PC Audio) + mạch Marker">Phát từ Máy tính (PC Audio) + mạch Marker</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Ghi chú thêm cho Trí (về linh kiện điện trở/tụ hiện có để dựng Rig M4)</label>
+        <input type="text" id="rig_notes" placeholder="VD: Đã có sẵn trở 1%, tụ lọc, dây bọc kim..." />
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. CHECKLIST NGHIỆM THU -->
+  <div class="section">
+    <h2>5. Checklist nghiệm thu M0 (Đánh dấu trước khi xuất báo cáo)</h2>
+    <div class="checklist">
+      <label><input type="checkbox" id="chk1" checked /> <strong>Kênh 2 (IN2P, IN2N):</strong> Đã xác nhận nối thẳng qua R20, R22 (0 Ω), ghép DC, không tự phân cực &rarr; Rig A1 bắt buộc phải cấp áp phân cực common-mode (~1.65 V hoặc lấy từ RLD).</label>
+      <label><input type="checkbox" id="chk2" checked /> <strong>Kênh 1 (IN1P, IN1N):</strong> Đã xác nhận vướng mạng RC hô hấp RESP_MOD &rarr; Giữ cố định thu sEMG trên Kênh 2, tắt Kênh 1.</label>
+      <label><input type="checkbox" id="chk3" checked /> <strong>Đường RLD:</strong> Đã xác nhận thông mạch tới jack và ra đúng điện áp tham chiếu nội (~1.65 V) &rarr; An toàn cho thu thử lab L1 và có thể dùng làm điểm phân cực cho Rig A1.</label>
+      <label><input type="checkbox" id="chk4" checked /> <strong>LED nguồn & R27:</strong> Đã xác định vị trí và dòng tiêu thụ &rarr; Sẵn sàng tháo R27/LED trước khi đo dòng M2 bằng PPK2.</label>
+      <label><input type="checkbox" id="chk5" checked /> <strong>Jumper JP2 / CLKSEL:</strong> Đã xác nhận nguồn clock của ADS1292R để Trí khoá tiêu chí dung sai Fs ở A2.</label>
+      <label><input type="checkbox" id="chk6" checked /> <strong>Thông tin DAC & Bộ phát:</strong> Đã cung cấp đủ để Trí viết <code>HARDWARE_HIL_SPEC_v2.md</code> (A1).</label>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "semg_m0_form_v1";
+
+  function getAllFieldIds() {
+    const els = document.querySelectorAll("input, select, textarea");
+    return Array.from(els).map(el => el.id).filter(Boolean);
+  }
+
+  function calcLedPower() {
+    const r27 = parseFloat(document.getElementById("c6_r27").value) || 330;
+    const vr27 = parseFloat(document.getElementById("v7_vr27").value);
+    const vcc = parseFloat(document.getElementById("v1_vcc").value) || 3.3;
+    const outEl = document.getElementById("v7_led_calc");
+    if (!isNaN(vr27) && r27 > 0) {
+      const iMa = (vr27 / r27) * 1000.0;
+      const pMw = iMa * vcc;
+      outEl.value = `${iMa.toFixed(2)} mA (~${pMw.toFixed(1)} mW @ ${vcc}V)`;
+    } else {
+      outEl.value = "";
+    }
+  }
+
+  function saveForm() {
+    const data = {};
+    getAllFieldIds().forEach(id => {
+      const el = document.getElementById(id);
+      if (el.type === "checkbox") data[id] = el.checked;
+      else data[id] = el.value;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const st = document.getElementById("saveStatus");
+    st.textContent = "✓ Đã tự động lưu (" + new Date().toLocaleTimeString() + ")";
+  }
+
+  function loadForm() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      Object.keys(data).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.type === "checkbox") el.checked = !!data[id];
+        else el.value = data[id];
+      });
+      calcLedPower();
+    } catch (e) {}
+  }
+
+  function resetForm() {
+    if (!confirm("Bạn có chắc muốn xoá các ô đã điền để nhập lại từ đầu?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+
+  function val(id) {
+    const el = document.getElementById(id);
+    if (!el) return "";
+    if (el.type === "checkbox") return el.checked ? "x" : " ";
+    return (el.value || "—").trim();
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportMarkdown() {
+    const md = `# Báo cáo M0: Kiểm thông mạch và khảo sát phần cứng trên Board thật (CJMCU-1292 & ESP32-S3)
+
+- **Mã công việc:** \`M0\` (Đầu vào cho \`A1\` của Trí và \`L1\` thu thử lab)
+- **Người thực hiện:** Moi
+- **Ngày đo:** ${val("date_measured")}
+- **Trạng thái:** **${val("m0_status")}**
+
+---
+
+## 1. Thông tin định danh phần cứng (Mục 14)
+
+| Hạng mục | Thực tế trên phần cứng |
+| :--- | :--- |
+| **Board AFE** | \`${val("afe_pcb_id")}\` |
+| **Board MCU** | \`${val("mcu_module_id")}\` |
+| **Ảnh mặt trước PCB** | \`${val("img_top")}\` |
+| **Ảnh mặt sau PCB** | \`${val("img_bottom")}\` |
+
+---
+
+## 2. Kết quả đo nguội: Kiểm thông mạch & trị số linh kiện
+
+| STT | Hạng mục kiểm tra | Số đo thực tế bằng VOM | Kết luận đối chiếu sơ đồ |
+| :-: | :--- | :--- | :--- |
+| **1** | **Kênh 2 — Cực Dương (\`IN2P\`)** | Jack -> R22: \`${val("c1_jack_r22")}\` \| R22: \`${val("c1_r22_val")}\` \| R22 -> IN2P: \`${val("c1_r22_in2p")}\` | ${val("c1_res")} (${val("c1_note")}) |
+| **2** | **Kênh 2 — Cực Âm (\`IN2N\`)** | Jack -> R20: \`${val("c2_jack_r20")}\` \| R20: \`${val("c2_r20_val")}\` \| R20 -> IN2N: \`${val("c2_r20_in2n")}\` | ${val("c2_res")} (${val("c2_note")}) |
+| **3** | **Phân cực tĩnh Kênh 2** | IN2P–GND: \`${val("c3_in2p_gnd")}\` \| IN2P–AVDD: \`${val("c3_in2p_avdd")}\` \| IN2N–GND: \`${val("c3_in2n_gnd")}\` | ${val("c3_res")} |
+| **4** | **Đường Kênh 1 & mạch hô hấp** | Jack -> IN1P/N: \`${val("c4_jack_in1")}\` \| Trở phân cực: \`${val("c4_bias_r")}\` | ${val("c4_res")} |
+| **5** | **Đường \`RLD\` (\`R23, R24\`)** | R23: \`${val("c5_r23")}\` \| R24: \`${val("c5_r24")}\` \| Jack -> RLDOUT: \`${val("c5_jack_rld")}\` | ${val("c5_res")} |
+| **6** | **LED nguồn & trở \`R27\`** | R27 = \`${val("c6_r27")} Ω\` \| Nguồn nuôi: \`${val("c6_rail")}\` | ${val("c6_res")} |
+| **7** | **Jumper \`JP2\` & chân \`CLKSEL\`** | CLKSEL–DVDD: \`${val("c7_clksel_dvdd")}\` \| JP2: \`${val("c7_jp2")}\` | ${val("c7_res")} |
+| **8** | **Đường cấp nguồn & LDO** | 3.3V–DVDD: \`${val("c8_3v3_dvdd")}\` \| 3.3V–AVDD: \`${val("c8_3v3_avdd")}\` \| LDO: \`${val("c8_ldo")}\` | ${val("c8_res")} |
+
+---
+
+## 3. Kết quả đo nóng: Điện áp DC các Rail (So với GND)
+
+| STT | Điểm đo | Giá trị kỳ vọng | Điện áp đo thực tế | Đánh giá |
+| :-: | :--- | :---: | :---: | :--- |
+| **1** | **Nguồn cấp đầu vào (\`VCC / 3.3V\`)** | ~3.30 V | \`${val("v1_vcc")}\` | ${val("v1_ok")} |
+| **2** | **Nguồn số (\`DVDD\` — chân 22)** | 3.00 – 3.30 V | \`${val("v2_dvdd")}\` | ${val("v2_ok")} |
+| **3** | **Nguồn tương tự (\`AVDD\` — chân 19)** | 3.00 – 3.30 V | \`${val("v3_avdd")}\` | ${val("v3_ok")} |
+| **4** | **Tham chiếu nội (\`VREFP\` — chân 10)** | ~2.42 V | \`${val("v4_vref")}\` | ${val("v4_ok")} |
+| **5** | **Khởi động nội (\`VCAP1\` — chân 28)** | ~1.20 V | \`${val("v5_vcap1")}\` | ${val("v5_ok")} |
+| **6** | **Ngõ ra \`RLDOUT\` (chân 14 / jack RLD)** | ~1.50 – 1.65 V | \`${val("v6_rldout")}\` | ${val("v6_ok")} |
+| **7** | **Áp rơi trên \`R27\` (LED nguồn)** | ~1.3 V | \`${val("v7_vr27")} V\` (\`${val("v7_led_calc")}\`) | ${val("v7_ok")} |
+| **8** | **Điện áp tĩnh \`IN2P / IN2N\` khi hở** | Trôi tự do | IN2P: \`${val("v8_in2p")}\` \| IN2N: \`${val("v8_in2n")}\` | ${val("v8_ok")} |
+
+---
+
+## 4. Thông tin Mô-đun DAC & Bộ phát cho Rig HIL (Bàn giao cho \`A1\`)
+
+- **Loại mô-đun DAC hiện có:** ${val("dac_model")} (\`${val("dac_detail")}\`)
+- **Phương án Bộ phát dự kiến:** ${val("tx_platform")}
+- **Ghi chú linh kiện Rig M4:** ${val("rig_notes")}
+
+---
+
+## 5. Checklist nghiệm thu M0
+
+- [${val("chk1")}] **Kênh 2 (IN2P, IN2N):** Nối thẳng qua R20, R22 (0 Ω), ghép DC, không tự phân cực.
+- [${val("chk2")}] **Kênh 1 (IN1P, IN1N):** Vướng mạng RC hô hấp RESP_MOD -> chỉ dùng Kênh 2 cho sEMG.
+- [${val("chk3")}] **Đường RLD:** Thông mạch tới jack và ra đúng điện áp tham chiếu nội (~1.65 V).
+- [${val("chk4")}] **LED nguồn & R27:** Đã xác định vị trí và công suất để tháo trước khi đo PPK2 ở M2.
+- [${val("chk5")}] **Jumper JP2 / CLKSEL:** Đã xác nhận nguồn clock của ADS1292R.
+- [${val("chk6")}] **Thông tin DAC & Bộ phát:** Đã chốt để Trí thiết kế \`HARDWARE_HIL_SPEC_v2.md\` (A1).
+`;
+    downloadFile("M0_Board_Continuity_Report.md", md, "text/markdown;charset=utf-8");
+  }
+
+  function exportCSV() {
+    const rows = [
+      ["Nhom", "Hang muc", "Gia tri do thuc te", "Ket luan / Danh gia"],
+      ["1. Dinh danh", "Ngay do", val("date_measured"), val("m0_status")],
+      ["1. Dinh danh", "Board AFE", val("afe_pcb_id"), ""],
+      ["1. Dinh danh", "Board MCU", val("mcu_module_id"), ""],
+      ["2. Do nguoi", "1. Kenh 2 IN2P (Jack->R22 / R22 / R22->IN2P)", `${val("c1_jack_r22")} | ${val("c1_r22_val")} | ${val("c1_r22_in2p")}`, val("c1_res")],
+      ["2. Do nguoi", "2. Kenh 2 IN2N (Jack->R20 / R20 / R20->IN2N)", `${val("c2_jack_r20")} | ${val("c2_r20_val")} | ${val("c2_r20_in2n")}`, val("c2_res")],
+      ["2. Do nguoi", "3. Phan cuc tinh Kenh 2 (IN2P-GND / IN2P-AVDD / IN2N-GND)", `${val("c3_in2p_gnd")} | ${val("c3_in2p_avdd")} | ${val("c3_in2n_gnd")}`, val("c3_res")],
+      ["2. Do nguoi", "4. Duong Kenh 1 & RESP_MOD", `${val("c4_jack_in1")} | ${val("c4_bias_r")}`, val("c4_res")],
+      ["2. Do nguoi", "5. Duong RLD (R23 / R24 / Jack->RLDOUT)", `${val("c5_r23")} | ${val("c5_r24")} | ${val("c5_jack_rld")}`, val("c5_res")],
+      ["2. Do nguoi", "6. LED nguon & R27", `R27=${val("c6_r27")} Ohm | Rail=${val("c6_rail")}`, val("c6_res")],
+      ["2. Do nguoi", "7. Jumper JP2 & CLKSEL", `${val("c7_clksel_dvdd")} | ${val("c7_jp2")}`, val("c7_res")],
+      ["2. Do nguoi", "8. Duong nguon & LDO", `3V3-DVDD:${val("c8_3v3_dvdd")} | 3V3-AVDD:${val("c8_3v3_avdd")} | LDO:${val("c8_ldo")}`, val("c8_res")],
+      ["3. Do nong DCV", "1. Nguon cap VCC / 3.3V", val("v1_vcc"), val("v1_ok")],
+      ["3. Do nong DCV", "2. Nguon so DVDD (chan 22)", val("v2_dvdd"), val("v2_ok")],
+      ["3. Do nong DCV", "3. Nguon tuong tu AVDD (chan 19)", val("v3_avdd"), val("v3_ok")],
+      ["3. Do nong DCV", "4. Dien ap tham chieu noi VREFP (chan 10)", val("v4_vref"), val("v4_ok")],
+      ["3. Do nong DCV", "5. Dien ap VCAP1 (chan 28)", val("v5_vcap1"), val("v5_ok")],
+      ["3. Do nong DCV", "6. Ngo ra RLDOUT (chan 14 / jack RLD)", val("v6_rldout"), val("v6_ok")],
+      ["3. Do nong DCV", "7. Ap roi tren R27 & cong suat LED", `${val("v7_vr27")} V (${val("v7_led_calc")})`, val("v7_ok")],
+      ["3. Do nong DCV", "8. Dien ap tinh IN2P / IN2N khi ho", `IN2P=${val("v8_in2p")} | IN2N=${val("v8_in2n")}`, val("v8_ok")],
+      ["4. Rig HIL", "Mo-dun DAC", val("dac_model"), val("dac_detail")],
+      ["4. Rig HIL", "Bo phat du kien", val("tx_platform"), val("rig_notes")]
+    ];
+    const csvContent = "\uFEFF" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    downloadFile("M0_Board_Continuity_Report.csv", csvContent, "text/csv;charset=utf-8");
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadForm();
+    document.querySelectorAll("input, select, textarea").forEach(el => {
+      el.addEventListener("input", saveForm);
+      el.addEventListener("change", saveForm);
+    });
+  });
+</script>
+</body>
+</html>

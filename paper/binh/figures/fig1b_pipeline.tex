@@ -1,0 +1,92 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{titleNavy}{HTML}{1E3A5F}
+\definecolor{sleepFill}{HTML}{F1F5F9}
+\definecolor{trimFill}{HTML}{CBD5E1}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\rmfamily\small,
+  >=Stealth,
+  r1box/.style={
+    draw=black, fill=white, rounded corners=3.5pt, line width=0.8pt,
+    align=center, inner sep=4pt, text width=3.70cm, minimum height=1.12cm
+  },
+  r2box/.style={
+    draw=black, fill=white, rounded corners=3.5pt, line width=0.8pt,
+    align=center, inner sep=4pt, text width=5.05cm, minimum height=1.12cm
+  },
+  arr/.style={->, draw=black, line width=0.85pt}
+]
+
+% Title
+\node[anchor=west, font=\rmfamily\small\bfseries, inner sep=0pt] at (-8.55, 1.25)
+  {(b) Seven-Step Digital Acquisition Pipeline and Convention B Schedule};
+
+% Row 1 (Left -> Right): Steps 1 -> 2 -> 3 -> 4
+\node[r1box] (s1) at (-6.56, 0.22) {%
+  \textbf{\color{titleNavy}1. Resample}\\[2.5pt]
+  {\scriptsize\itshape\color{black}4\,kHz common grid}
+};
+\node[r1box] (s2) at (-2.19, 0.22) {%
+  \textbf{\color{titleNavy}2. Analog RC Filter}\\[2.5pt]
+  {\scriptsize\itshape\color{black}$C_{56}=47$\,nF ($f_c \approx 840$\,Hz)}
+};
+\node[r1box] (s3) at (2.19, 0.22) {%
+  \textbf{\color{titleNavy}3. Sinc\textsuperscript{3} Decimator}\\[2.5pt]
+  {\scriptsize\itshape\color{black}$-3$\,dB @ $0.262\,f_{\mathrm{DR}}$}
+};
+\node[r1box] (s4) at (6.56, 0.22) {%
+  \textbf{\color{titleNavy}4. Downsample}\\[2.5pt]
+  {\scriptsize\itshape\color{black}500 / 1000 / 2000\,SPS}
+};
+
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+
+% Row 2 (Right -> Left, clockwise U-turn): Steps 7 <- 6 <- 5
+\node[r2box] (s7) at (-5.88, -1.58) {%
+  \textbf{\color{titleNavy}7. Bandpass \& Fatigue Indices}\\[2.5pt]
+  {\scriptsize\itshape\color{black}20--450\,Hz $\cdot$ MDF, MNF, ZC, SSC, RMS}
+};
+\node[r2box] (s6) at (0.00, -1.58) {%
+  \textbf{\color{titleNavy}6. Rep Duty Cycling (Convention B)}\\[2.5pt]
+  {\scriptsize\itshape\color{black}$M \in \{1, 2, 4\}$ $\cdot$ trim $T_{\mathrm{wake}} + T_{\mathrm{IIR}}$}
+};
+\node[r2box] (s5) at (5.88, -1.58) {%
+  \textbf{\color{titleNavy}5. Bench Noise \& 24-bit ADC}\\[2.5pt]
+  {\scriptsize\itshape\color{black}B-1 noise floor $\cdot$ Gain $= 6$}
+};
+
+\draw[arr] (s4.south) -- (s4.south |- s5.north);
+\draw[arr] (s5) -- (s6);
+\draw[arr] (s6) -- (s7);
+
+% Convention B timeline
+\def\ytl{-2.95}
+\node[anchor=west, font=\rmfamily\footnotesize\bfseries, inner sep=0pt] at (-8.55, \ytl)
+  {Convention B ($M\!=\!2$):};
+
+\node[draw=black, fill=white, line width=0.75pt, minimum width=3.35cm, minimum height=0.52cm,
+      font=\rmfamily\footnotesize, inner sep=1pt] (r13) at (-3.72, \ytl) {Reps 1--3 (ON)};
+\node[draw=black, fill=white, line width=0.75pt, minimum width=2.08cm, minimum height=0.52cm,
+      font=\rmfamily\footnotesize, inner sep=1pt, right=4pt of r13] (r4) {Rep 4 (ON)};
+\node[draw=black!70, fill=sleepFill, densely dashed, line width=0.75pt, minimum width=2.82cm, minimum height=0.52cm,
+      font=\rmfamily\footnotesize, text=black, inner sep=1pt, right=4pt of r4] (r5) {Rep 5 (Sleep)};
+\node[draw=black, fill=white, line width=0.75pt, minimum width=3.08cm, minimum height=0.52cm,
+      font=\rmfamily\footnotesize, inner sep=1pt, right=4pt of r5] (r6) {Rep 6 (ON)};
+\node[draw=black!70, fill=sleepFill, densely dashed, line width=0.75pt, minimum width=1.92cm, minimum height=0.52cm,
+      font=\rmfamily\footnotesize, text=black, inner sep=1pt, right=4pt of r6] (r7) {Rep 7 \dots};
+
+\node[font=\rmfamily\scriptsize\itshape, text=black, below=2.5pt of r13] {Thresholds};
+\node[font=\rmfamily\scriptsize\itshape, text=black, below=2.5pt of r4] {No trim};
+\node[font=\rmfamily\scriptsize\itshape, text=black, below=2.5pt of r5] {Standby + sleep};
+\node[font=\rmfamily\scriptsize\itshape, text=black, below=2.5pt of r6] {Trim $T_{\mathrm{wake}} + T_{\mathrm{IIR}}$};
+
+\end{tikzpicture}
+\end{document}

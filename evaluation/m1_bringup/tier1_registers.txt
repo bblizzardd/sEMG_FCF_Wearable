@@ -1,0 +1,17 @@
+# === TIER1_BEGIN ===
+# BUILD=m1_bringup_v1_20261119 | CPU_MHZ=240 | RADIO=OFF | ODR=2000SPS | GAIN=6 | MUX=0x00 | TEST1HZ=0
+# DEVICE_ID=0x73 | EXPECTED=0x73 | STATUS=PASS
+# REG_ADDR | REG_NAME | WRITTEN | READBACK | MATCH
+# 0x01     | CONFIG1  | 0x04    | 0x04     | PASS
+# 0x02     | CONFIG2  | 0xA0    | 0xA0     | PASS
+# 0x03     | LOFF     | 0x10    | 0x10     | PASS
+# 0x04     | CH1SET   | 0x81    | 0x81     | PASS
+# 0x05     | CH2SET   | 0x00    | 0x00     | PASS
+# 0x06     | RLDSENS  | 0x2C    | 0x2C     | PASS
+# 0x07     | LOFFSENS | 0x00    | 0x00     | PASS
+# 0x09     | RESP1    | 0x02    | 0x02     | PASS
+# 0x0A     | RESP2    | 0x03    | 0x03     | PASS
+# 0x08     | LOFFSTAT | (RO)    | 0x00     | INFO
+# 0x0B     | GPIO     | (INFO)  | 0x0C     | INFO
+# TIER1_SUMMARY=PASS
+# === TIER1_END ===

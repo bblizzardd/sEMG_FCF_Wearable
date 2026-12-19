@@ -1,0 +1,5 @@
+state,cpu_mhz,source_mv,n_repeats,duration_s,current_mean_ma,current_sd_ma,power_mean_mw,raw_dir
+active_500,80,3300,3,30.0,28.3664,0.0379,93.609,data/bench_hw1/B4_raw/20261209_155249_active_500
+active_1000,80,3300,3,30.0,30.6521,0.1099,101.152,data/bench_hw1/B4_raw/20261209_161832_active_1000
+active_2000,80,3300,3,30.0,32.5521,0.0412,107.422,data/bench_hw1/B4_raw/20261209_163242_active_2000
+sleep_fifo,80,3300,3,30.0,6.0106,0.0130,19.835,data/bench_hw1/B4_raw/20261209_163702_sleep_fifo
