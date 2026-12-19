@@ -16,4 +16,16 @@ hardware_plan.pdf
 in4/
 HW1_ban_thao_vi.md
 HW1_khung_bai_bao_vi.md
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
 

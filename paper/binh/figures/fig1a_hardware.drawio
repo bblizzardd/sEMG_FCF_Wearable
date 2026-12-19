@@ -1,0 +1,84 @@
+<mxfile host="app.diagrams.net" agent="Antigravity">
+  <diagram id="fig1a-hw" name="Fig1a_Hardware">
+    <mxGraphModel dx="1571" dy="834" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1020" pageHeight="360" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_a" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=nowrap;fontFamily=Times New Roman;fontSize=13;fontColor=#000000;" value="&lt;b&gt;(a) Benchtop Hardware Architecture and Isolated 3.30 V Profiling&lt;/b&gt;" vertex="1">
+          <mxGeometry height="22" width="440" x="10" y="6" as="geometry" />
+        </mxCell>
+        <mxCell id="ppk2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;arcSize=10;" value="&lt;b&gt;&lt;font color=&quot;#1E3A5F&quot;&gt;Nordic PPK2 Source Meter&lt;/font&gt;&lt;/b&gt; (3.30 V, 100 kSPS)&lt;br&gt;&lt;font color=&quot;#000000&quot;&gt;Isolated per-module power profiling (one rail powered per benchmark; common GND)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="58" width="780" x="120" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="afe" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;arcSize=8;" value="&lt;b&gt;&lt;font color=&quot;#1E3A5F&quot;&gt;ProtoCentral ADS1292R v3.1&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#000000&quot;&gt;(Biopotential AFE, no on-chip FIFO)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="125" width="280" x="10" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="mcu" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;arcSize=8;" value="&lt;b&gt;&lt;font color=&quot;#1E3A5F&quot;&gt;ESP32-S3 MCU&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#000000&quot;&gt;(80 MHz CPU, Wi-Fi/BLE OFF)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="125" width="250" x="385" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="imu" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;arcSize=8;" value="&lt;b&gt;&lt;font color=&quot;#1E3A5F&quot;&gt;GY-BMI160 IMU&lt;/font&gt;&lt;/b&gt;&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#000000&quot;&gt;(Rep-Boundary Sensing)&lt;/font&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry height="125" width="280" x="730" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="e_b23" edge="1" parent="1" style="endArrow=classic;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;align=left;spacingLeft=6;" value="&lt;b&gt;B-2, B-3&lt;/b&gt;">
+          <mxGeometry relative="1" x="-0.0345" y="5" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="150" y="92" as="sourcePoint" />
+            <mxPoint x="150" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b4" edge="1" parent="1" style="endArrow=classic;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;align=left;spacingLeft=6;" value="&lt;b&gt;B-4&lt;/b&gt;">
+          <mxGeometry relative="1" x="-0.0345" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="450" y="92" as="sourcePoint" />
+            <mxPoint x="450" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_b6" edge="1" parent="1" style="endArrow=classic;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;align=left;spacingLeft=6;" value="&lt;b&gt;B-6&lt;/b&gt;">
+          <mxGeometry relative="1" x="-0.0345" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="870" y="92" as="sourcePoint" />
+            <mxPoint x="870" y="150" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_sync" edge="1" parent="1" style="endArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;align=left;spacingLeft=6;" value="&lt;b&gt;GPIO16 &amp;rarr; D0 (B-3)&lt;/b&gt;">
+          <mxGeometry relative="1" x="0.0345" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="560" y="150" as="sourcePoint" />
+            <mxPoint x="560" y="92" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_spi1" edge="1" parent="1" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;verticalAlign=bottom;labelBackgroundColor=none;" value="SPI #1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="182" as="sourcePoint" />
+            <mxPoint x="385" y="182" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_drdy" edge="1" parent="1" style="endArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;verticalAlign=bottom;labelBackgroundColor=none;" value="DRDY">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="290" y="212.5" as="sourcePoint" />
+            <mxPoint x="385" y="212.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pwdn" edge="1" parent="1" style="endArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=10.5;fontColor=#000000;verticalAlign=top;labelBackgroundColor=none;" value="PWDN/START">
+          <mxGeometry relative="1" x="-0.0526" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="385" y="244" as="sourcePoint" />
+            <mxPoint x="290" y="244" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_spi2" edge="1" parent="1" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;verticalAlign=bottom;labelBackgroundColor=none;" value="SPI #2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="635" y="196" as="sourcePoint" />
+            <mxPoint x="730" y="196" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_fifo" edge="1" parent="1" style="endArrow=classic;html=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=11;fontColor=#000000;verticalAlign=top;labelBackgroundColor=none;" value="0.5 s FIFO">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="730" y="232" as="sourcePoint" />
+            <mxPoint x="635" y="232" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,79 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{titleNavy}{HTML}{1E3A5F}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\rmfamily\small,
+  >=Stealth,
+  hwbox/.style={
+    draw=black, fill=white, rounded corners=4pt, line width=0.8pt,
+    align=center, inner sep=5pt
+  },
+  arr/.style={->, draw=black, line width=0.85pt},
+  darr/.style={<->, draw=black, line width=0.85pt},
+  dasharr/.style={->, draw=black, densely dashed, line width=0.85pt}
+]
+
+% Title (aligned to exact same outer left x = -8.55 as fig1b_pipeline.tex)
+\node[anchor=west, font=\rmfamily\small\bfseries, inner sep=0pt] at (-8.55, 2.38)
+  {(a) Benchtop Hardware Architecture and Isolated 3.30\,V Profiling};
+
+% Top box: Nordic PPK2 Source Meter
+\node[hwbox, minimum width=13.20cm, minimum height=1.08cm] (ppk2) at (0.00, 1.48) {%
+  \textbf{\color{titleNavy}Nordic PPK2 Source Meter} {\color{black}(3.30\,V, 100\,kSPS)}\\[2.5pt]
+  {\footnotesize\color{black}Isolated per-module power profiling (one rail powered per benchmark; common GND)}
+};
+
+% Bottom 3 hardware boxes (outer left = -8.55, outer right = +8.55, matching fig1b)
+\node[hwbox, minimum width=4.65cm, minimum height=2.15cm] (afe) at (-6.225, -1.05) {%
+  \textbf{\color{titleNavy}ProtoCentral ADS1292R v3.1}\\[3pt]
+  {\footnotesize\itshape\color{black}(Biopotential AFE, no on-chip FIFO)}
+};
+
+\node[hwbox, minimum width=4.20cm, minimum height=2.15cm] (mcu) at (0.00, -1.05) {%
+  \textbf{\color{titleNavy}ESP32-S3 MCU}\\[3pt]
+  {\footnotesize\itshape\color{black}(80\,MHz CPU, Wi-Fi/BLE OFF)}
+};
+
+\node[hwbox, minimum width=4.65cm, minimum height=2.15cm] (imu) at (6.225, -1.05) {%
+  \textbf{\color{titleNavy}GY-BMI160 IMU}\\[3pt]
+  {\footnotesize\itshape\color{black}(Rep-Boundary Sensing)}
+};
+
+% Vertical power-profiling arrows from PPK2
+\draw[dasharr] (-6.00, 0.94) -- (-6.00, 0.025)
+  node[midway, right=3pt, font=\rmfamily\scriptsize\bfseries, text=black] {B-2, B-3};
+
+\draw[dasharr] (-0.95, 0.94) -- (-0.95, 0.025)
+  node[midway, right=3pt, font=\rmfamily\scriptsize\bfseries, text=black] {B-4};
+
+\draw[arr] (0.95, 0.025) -- (0.95, 0.94)
+  node[midway, right=3pt, font=\rmfamily\scriptsize\bfseries, text=black] {GPIO16 $\rightarrow$ D0 (B-3)};
+
+\draw[dasharr] (6.00, 0.94) -- (6.00, 0.025)
+  node[midway, right=3pt, font=\rmfamily\scriptsize\bfseries, text=black] {B-6};
+
+% Horizontal signals: AFE <-> MCU
+\draw[darr] (-3.90, -0.52) -- (-2.10, -0.52)
+  node[midway, above=1.5pt, font=\rmfamily\scriptsize, text=black] {SPI \#1};
+
+\draw[arr] (-3.90, -1.05) -- (-2.10, -1.05)
+  node[midway, above=1.5pt, font=\rmfamily\scriptsize, text=black] {DRDY};
+
+\draw[arr] (-2.10, -1.58) -- (-3.90, -1.58)
+  node[midway, below=1.5pt, font=\rmfamily\scriptsize, text=black] {PWDN/START};
+
+% Horizontal signals: MCU <-> IMU
+\draw[darr] (2.10, -0.78) -- (3.90, -0.78)
+  node[midway, above=1.5pt, font=\rmfamily\scriptsize, text=black] {SPI \#2};
+
+\draw[arr] (3.90, -1.32) -- (2.10, -1.32)
+  node[midway, below=1.5pt, font=\rmfamily\scriptsize, text=black] {0.5\,s FIFO};
+
+\end{tikzpicture}
+\end{document}

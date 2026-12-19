@@ -55,7 +55,7 @@
 ## 4. B-6: Dòng cảm biến IMU GY-BMI160 (`B6_imu_current.csv`)
 
 - **File kết quả:** [`data/bench_hw1/B6_imu_current.csv`](../data/bench_hw1/B6_imu_current.csv).
-- **Đo trực tiếp trên breakout GY-BMI160** (PPK2 `3.30 V` vào `3V3`, ESP32 đọc FIFO mỗi `500 ms`): `9.2332 ± 0.0717 mA` (`30.469 mW`, `B6_raw/20261209_151550_gyro_100hz_fifo`). Kiểm chứng đặc tuyến V–I (`4.2581 mA` tại `3.00 V` vs. `9.2332 mA` tại `3.30 V`; rút SPI đo `0.0003 mA` ở trạng thái chưa bật) cho thấy module breakout có bóng LED nguồn hỏng rò khoảng `~8.3 mA` ở `3.30 V`.
+- **Đo trực tiếp trên breakout GY-BMI160** (PPK2 `3.30 V` vào `3V3`, ESP32 đọc FIFO mỗi `500 ms`): `9.2332 ± 0.0717 mA` (`30.469 mW`, `B6_raw/20261209_151550_gyro_100hz_fifo`). Khi rút hẳn dây SPI (không kết nối bus), module chỉ tiêu thụ `0.0003 mA`; còn khi nối SPI với ESP32 và đo trên đường `3V3` (`4.2581 mA` tại `3.00 V` vs. `9.2332 mA` tại `3.30 V`), mạch breakout GY-BMI160 tím (vốn không có LED nguồn) mang 4 điện trở kéo lên `3.9 kΩ` (`SCL/SDA/CS/SAO`) và phát sinh dòng rò I/O qua đường SPI giữa hai miền nguồn, nên không đại diện cho dòng thuần của chip BMI160 (`0.9000 mA` datasheet).
 - **Giá trị đưa vào mô hình năng lượng ($I_{\text{IMU}}$):** Theo quy tắc §9 khi breakout có dòng nền hỏng/không đại diện chip, dùng thông số chip Bosch BMI160 chế độ Gyro normal `100 Hz` = **`0.9000 mA` (`"datasheet"`, `2.970 mW`)**, đồng thời giữ nguyên số đo `9.2332 mA` trong `B6_imu_current.csv` để đối chứng và làm rõ trong mục *Limitations*. Hoạt động Gyro `100 Hz + FIFO` thực tế đã được xác minh qua `@B6TEST 10` và `@SLEEPTEST 5`.
 
 ---
